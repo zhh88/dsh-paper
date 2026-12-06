@@ -586,6 +586,9 @@ def main(argv: list[str] | None = None) -> int:
     if (site / "assets").exists():
         shutil.copytree(site / "assets", public / "assets", dirs_exist_ok=True)
 
+    # GitHub Pages：关掉 Jekyll，否则 `_static/` 这类下划线目录会被吞掉
+    (public / ".nojekyll").write_text("", encoding="utf-8")
+
     (public / "feed.xml").write_text(rss_xml(pages, args.title, args.base_url), encoding="utf-8")
     (public / "_build.json").write_text(
         json.dumps(
