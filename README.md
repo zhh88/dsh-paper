@@ -179,6 +179,24 @@ dsh-paper/
 └── tests/                    25 项离线测试 + 夹具
 ```
 
+### 站点发布
+
+`site/public/` 不进版本库，由 `.github/workflows/pages.yml` 自动构建发布到
+**<https://zhh88.github.io/dsh-paper/>**。任何改动 `site/content/`、`site/assets/`、
+`dshpaper/site/` 或 `examples/` 的 push 都会触发：
+
+```
+push → 探测 Pages 是否启用 → configure-pages → build + verify（35 项，不过就中断）
+     → upload-pages-artifact → deploy-pages
+```
+
+探测那一步是必要的：GITHUB_TOKEN 无权创建 Pages 站点（GitHub 把它归为管理员操作，
+`POST /repos/{owner}/{repo}/pages` 会返回 `Resource not accessible by integration`），
+所以首次需要在 Settings → Pages 把 Source 设成 **GitHub Actions**，之后全自动。
+未启用时工作流输出一条 notice 并跳过部署，不会把 CI 拖红。
+
+本地预览：`python -m dshpaper site build --site-root site`，然后打开 `site/public/index.html`。
+
 ## 8. 设计原则（不可妥协）
 
 1. **零依赖最小复现是基石。** 每篇论文先有一份纯标准库可跑实现，再谈依赖库和 C++/引擎移植。
