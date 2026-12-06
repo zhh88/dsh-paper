@@ -20,6 +20,7 @@
 | [`contract.md`](contract.md) | Tool Contract v1 字段、canonical JSON、幂等键 | 要加字段或调试哈希不符 |
 | [`gates.md`](gates.md) | 四道门禁的判据、原因码、反例、加新门禁的步骤 | 门禁报红 / 要加门禁 |
 | [`flywheel.md`](flywheel.md) | 主键规则、六张表、幂等策略、闭环 | 要让数据说话 |
+| [`../templates/rubric.json`](../templates/rubric.json) | 验收标准本体（四类 discipline 的判据） | 要加一类论文 / 改判据 |
 
 ### 生产流程
 
@@ -30,6 +31,8 @@
 | [`sources-fluent-reader.md`](sources-fluent-reader.md) | Fluent Reader 接入（OPML + 过滤规则） |
 | [`reproduction.md`](reproduction.md) | 复现仓库规范（目录、README、badge、环境锁） |
 | [`distribution.md`](distribution.md) | 一鱼多吃分发 SOP（四平台派生） |
+| [`monetization.md`](monetization.md) | 收款路径：Creem / Gumroad / Dodo 费率与大陆提现实情 |
+| [`assets-protection.md`](assets-protection.md) | 资产分级、双许可、历史清除步骤、红线 |
 | [`toolchain.md`](toolchain.md) | AI 科研工具链与免费额度边界 |
 | [`environment.md`](environment.md) | 无人值守情报站的四步实测报告 |
 
@@ -40,6 +43,7 @@
 | [`agent-local-4090.md`](agent-local-4090.md) | 本地 4090 + qwen3 的实测结论、配置、踩过的坑 |
 | [`agent-dsh-integration.md`](agent-dsh-integration.md) | dsh 源码级接通评估（四种表层、门禁落点、阻断项） |
 | [`agent-plan.md`](agent-plan.md) | Agent 接入 P0–P4 清单与退出条件 |
+| [`../dshpaper/agent.py`](../dshpaper/agent.py) | 已实现的修复闭环：rubric 失败 → 草稿 → 预测门禁（不改正文） |
 
 ### 检查清单
 

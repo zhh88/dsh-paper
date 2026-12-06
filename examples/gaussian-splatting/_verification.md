@@ -3,6 +3,7 @@
 - 时间：本地验收
 - Python：3.13.14
 - 命令：`dshpaper check --topic gaussian-splatting`
+- 验收 rubric：`templates/rubric.json`（rendering）
 
 ## L0 关键输出
 

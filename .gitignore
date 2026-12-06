@@ -41,3 +41,10 @@ desktop.ini
 *.local.yml
 *.local.json
 env.local
+
+# 运行态数据与商业中间产物：不进版本库
+data/flywheel.db
+data/*.db-journal
+dist/
+agent/drafts/
+private/

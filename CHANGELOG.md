@@ -12,8 +12,27 @@
   站点每次改动 `site/` 或 `dshpaper/site/` 自动重建发布。线上地址 <https://zhh88.github.io/dsh-paper/>。
 - 站点验收增至 **35 项**，新增"论文页 / 首页无外部 CDN 依赖"。
 
+### Added
+
+- **`templates/rubric.json` + `dshpaper/rubric.py`**：验收规则从 if/else 抽成数据，
+  `check` / `new` / `agent` 三个消费者共用。加一类论文只改 JSON。
+- **`dshpaper new`**：一条命令生成话题脚手架（四段正文、零依赖 repro、失败测试、
+  复现 README、四平台分发物料），并直接把 rubric 失败项打印成待办清单。
+  脚手架**故意**过不了 check——能自动变绿的脚手架等于给空壳发合格证。
+- **`dshpaper agent run`**：本地 Ollama 修复闭环。模型只写 `agent/drafts/` 草稿，
+  不碰 `paper.md`；把草稿追加到副本后预测门禁通过数；代码类缺口不进模型上下文。
+  实测 qwen3:14b 一轮 3.5s，18/23 → 预测 21/23（剩下 2 项是需要人写代码的）。
+- **`dshpaper distribute`**：从 manifest 生成 Creem / Gumroad 上架物料，
+  按批次摊平提现费算真实到手；NC 许可直接拒绝生成商业物料。
+- **`tests/test_rubric.py`**：11 项用例，锁住三个样例的规则数不被悄悄改动。
+
 ### Changed
 
+- **许可拆分为双许可**：`LICENSE` 只授权代码（MIT），新增 `LICENSE-CONTENT`
+  （CC BY-NC-SA 4.0）与 `NOTICE`（逐目录清单 + 第三方边界）。
+  此前整个仓库一份 MIT，任何人可合法转售长文与图解。
+- **`data/flywheel.db` 移出版本库**：运行态数据不入库，改由 `init` + `verify --register`
+  重建；`.gitignore` 增加 `dist/`、`agent/drafts/`、`private/`。
 - **去掉 KaTeX CDN**：全站不再请求 jsDelivr，只剩本地 `_static/` 与 `assets/`，
   断网也能完整渲染（正文当前没有公式，需要时自托管 KaTeX）。
 - 首页 `<title>` 不再出现"硬核技术实验室 · 硬核技术实验室"这类重复。

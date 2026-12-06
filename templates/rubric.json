@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "default_discipline": "generic",
+  "aliases": {
+    "estimation": "registration",
+    "reconstruction": "rendering",
+    "generative-reconstruction": "generative"
+  },
+  "disciplines": {
+    "registration": {
+      "label": "配准 / 估计类：逆变换真值 + 残差与噪声分离",
+      "rules": [
+        {"id": "noise_model", "type": "contains_all", "file": "paper.md", "values": ["noise_model:"],
+         "message": "长文含 noise_model 字段", "hint": "在 paper.md 的前置元信息里写 noise_model: 并说明噪声类型与量级"},
+        {"id": "inverse_truth", "type": "contains_all", "file": "paper.md", "values": ["逆变换"],
+         "message": "长文声明逆变换生成真值", "hint": "说明真值是用 local→global 的逆变换还原的，不能同向套用"},
+        {"id": "noise_vs_residual", "type": "contains_all", "file": "paper.md", "values": ["控制点噪声", "残差"],
+         "message": "长文区分残差与噪声", "hint": "显式区分控制点噪声与算法残差，给出各自量级"},
+        {"id": "apply_signature", "type": "contains_any", "files": ["paper.md"], "values": ["apply(c, d)", "apply (c, d)"],
+         "message": "apply 签名为 (c, d)", "hint": "把 GeoRef.apply 的签名写对：apply(c, d)，不要写成四元组"},
+        {"id": "readme_noise", "type": "contains_all", "file": "repo-README.md", "values": ["噪声", "残差"],
+         "message": "README 声明噪声与残差", "hint": "在 repo-README.md 里写清噪声模型与残差结论"}
+      ]
+    },
+    "rendering": {
+      "label": "渲染 / 重建类：指标定义 + 场景前提 + 硬件声明",
+      "rules": [
+        {"id": "metrics_def", "type": "contains_all", "file": "paper.md", "values": ["metrics:"],
+         "message": "长文含 metrics 指标定义字段", "hint": "写 metrics: 并逐个定义 PSNR/SSIM/FPS 的计算方式"},
+        {"id": "scenario", "type": "contains_all", "file": "paper.md", "values": ["scenario:"],
+         "message": "长文含 scenario 场景前提字段", "hint": "写 scenario: 说明数据集、分辨率、视角范围"},
+        {"id": "paper_metric", "type": "contains_all", "file": "paper.md", "values": ["1080p", "30 FPS"],
+         "message": "引用 1080p ≥30 FPS 论文指标", "hint": "给出论文原始分辨率与帧率，不要只写 FPS 数字"},
+        {"id": "hardware", "type": "contains_all", "file": "paper.md", "values": ["RTX 2080"],
+         "message": "标注论文硬件条件", "hint": "标注论文实测所用硬件（如 RTX 2080）"},
+        {"id": "not_any_hardware", "type": "contains_all", "file": "paper.md", "values": ["不代表"],
+         "message": "声明指标不代表任意硬件", "hint": "补一句：该指标不代表任意硬件/任意场景下的表现"},
+        {"id": "readme_metric", "type": "contains_any", "files": ["repo-README.md"], "values": ["PSNR", "FPS"],
+         "message": "README 声明评测指标", "hint": "在 repo-README.md 里写清评测指标"}
+      ]
+    },
+    "generative": {
+      "label": "生成类：输入条件 + 无官方代码边界 + 消融与局限性",
+      "rules": [
+        {"id": "input_condition", "type": "contains_any", "files": ["paper.md"], "values": ["前提声明", "输入条件"],
+         "message": "长文声明指标的输入条件", "hint": "写清输入条件（点云密度、噪声、分辨率）"},
+        {"id": "no_official_code", "type": "contains_any", "files": ["paper.md"], "values": ["无官方代码", "没有官方"],
+         "message": "长文声明无官方代码事实", "hint": "若论文无官方代码，必须在长文里写明，不能含糊"},
+        {"id": "mechanism_vs_model", "type": "contains_all", "file": "paper.md", "values": ["不代表论文训练模型"],
+         "message": "长文区分机制复现与模型复现", "hint": "明确写：本复现不代表论文训练模型，只复现机制"},
+        {"id": "ablation", "type": "contains_all", "file": "paper.md", "values": ["消融"],
+         "message": "长文引用消融实验", "hint": "引用论文的消融实验结论与数字"},
+        {"id": "limitations", "type": "contains_any", "files": ["paper.md"], "values": ["局限性", "limitations"],
+         "message": "长文引用局限性", "hint": "补论文自述的局限性"},
+        {"id": "own_assets", "type": "contains_all", "file": "paper.md", "values": ["assets/fig"],
+         "message": "长文引用自绘素材", "hint": "引用自绘 assets/fig*.svg，不得复制论文原图"},
+        {"id": "readme_hd_cd", "type": "contains_all", "file": "repo-README.md", "values": ["HD", "CD"],
+         "message": "README 声明重建评测指标", "hint": "在 repo-README.md 里写 HD / CD 两个重建指标"},
+        {"id": "readme_no_official", "type": "contains_any", "files": ["repo-README.md"], "values": ["无官方代码", "没有官方"],
+         "message": "README 声明无官方代码", "hint": "repo-README.md 同步声明无官方代码"}
+      ]
+    },
+    "generic": {
+      "label": "通用类：输入条件 + 消融 + 局限性 + 自绘素材",
+      "rules": [
+        {"id": "input_condition", "type": "contains_any", "files": ["paper.md"], "values": ["前提声明", "输入条件"],
+         "message": "长文声明指标的输入条件", "hint": "写清指标成立的前提与输入条件"},
+        {"id": "ablation", "type": "contains_all", "file": "paper.md", "values": ["消融"],
+         "message": "长文引用消融实验", "hint": "引用论文的消融实验结论"},
+        {"id": "limitations", "type": "contains_any", "files": ["paper.md"], "values": ["局限性", "limitations"],
+         "message": "长文引用局限性", "hint": "补论文自述的局限性"},
+        {"id": "own_assets", "type": "contains_all", "file": "paper.md", "values": ["assets/fig"],
+         "message": "长文引用自绘素材", "hint": "引用自绘 assets/fig*.svg"},
+        {"id": "readme_metric", "type": "contains_any", "files": ["repo-README.md"], "values": ["指标", "评测", "结果"],
+         "message": "README 声明评测口径", "hint": "在 repo-README.md 里写清评测口径"}
+      ]
+    }
+  },
+  "common": {
+    "files": ["paper.md", "repo-README.md", "distribution-kit.md", "repro_minimal.py"],
+    "sections": [
+      "## 1. 30 秒看懂",
+      "## 2. 核心原理图解",
+      "## 3. 关键算法与代码复现",
+      "## 4. 工程落地与移动端应用联想"
+    ],
+    "stdlib_allow": [
+      "cmath", "math", "sys", "os", "json", "random", "statistics", "pathlib",
+      "itertools", "argparse", "__future__", "collections", "dataclasses",
+      "typing", "functools", "re", "hashlib", "textwrap", "time", "datetime"
+    ],
+    "platforms": ["X / GitHub", "知乎", "小红书", "B站"],
+    "colab_badge": "colab.research.google.com/assets/colab-badge.svg",
+    "utm_token": "utm_",
+    "script": "repro_minimal.py",
+    "test_dir": "tests",
+    "test_file": "tests/test_core.py"
+  }
+}

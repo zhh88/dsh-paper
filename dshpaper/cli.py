@@ -5,6 +5,10 @@ logic is reachable as ``dshpaper ...``, ``python -m dshpaper ...``, and
 ``python -m dshpaper.<module> ...``.
 
     dshpaper init                 create data/flywheel.db
+    dshpaper new --slug X         scaffold a topic from templates/rubric.json
+    dshpaper check --topic DIR    structural acceptance for one topic
+    dshpaper agent run --topic D  local repair loop against Ollama
+    dshpaper distribute           generate Creem / Gumroad listing material
     dshpaper radar                pull today's candidate papers into inbox/
     dshpaper watch                diff first-hand pages that have no RSS
     dshpaper check --topic DIR    structural acceptance for one topic
@@ -22,7 +26,7 @@ import argparse
 import json
 import sys
 
-from . import __version__, check, flywheel, radar, schema, verify, watch
+from . import __version__, agent, check, distribute, flywheel, radar, rubric, scaffold, schema, verify, watch
 from .site import build as site_build
 from .site import import_paper, make_dark_svg, verify_site
 
@@ -34,6 +38,10 @@ DELEGATED = {
     "check": check.main,
     "radar": radar.main,
     "watch": watch.main,
+    "new": scaffold.main,
+    "rubric": rubric.main,
+    "agent": agent.main,
+    "distribute": distribute.main,
 }
 
 #: ``dshpaper site <action>`` -> module entry point
@@ -89,6 +97,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     _stub(sub, "verify", "run the four deterministic gates for one paper")
     _stub(sub, "check", "structural acceptance for one topic directory")
+    _stub(sub, "new", "scaffold a new paper topic from templates/rubric.json")
+    _stub(sub, "rubric", "evaluate one topic against templates/rubric.json")
+    _stub(sub, "agent", "local model repair loop: rubric failures -> draft")
+    _stub(sub, "distribute", "generate Creem / Gumroad listing material")
     _stub(sub, "radar", "arXiv / HF paper radar into inbox/")
     _stub(sub, "watch", "diff first-hand pages that have no RSS")
 

@@ -4,11 +4,11 @@
 - Python：3.13.14
 - paper_uid：`2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54`
 - 命令：`dshpaper check --topic nexus-mesh-diffusion`
+- 验收 rubric：`templates/rubric.json`（generative）
 
 ## L0 关键输出
 
 ```
-  量化格心：[(8, 8, 8), (12, 8, 6), (12, 9, 6), (1, 13, 10), (2, 13, 10)]
 [2] 一阶区间判边 vs 纯空间距离（空间 2 维 / 时间 2 维）
   u-v: 空间距²=0.360 | 全维欧氏²=0.360 | 区间=  0.360 → 有边
   u-w: 空间距²=0.010 | 全维欧氏²=1.290 | 区间= -1.270 → 无边

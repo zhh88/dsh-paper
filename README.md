@@ -83,7 +83,11 @@ python -m unittest discover -s tests -v            # 25 项
 | `dshpaper init [--db P] [--describe]` | 建 `data/flywheel.db` 六张表 | 否 |
 | `dshpaper radar` | arXiv RSS / API / HF Daily Papers → `inbox/` | **是** |
 | `dshpaper watch` | 无 RSS 页面的 ETag + 正文哈希变更监测 | **是** |
+| `dshpaper new --slug X --title T` | 从 rubric 生成话题脚手架，并列出待办 | 否 |
 | `dshpaper check --topic DIR` | 单话题结构验收（四段 / 纪律 / 零依赖 / badge / 分发） | 否 |
+| `dshpaper rubric --topic DIR` | 同一套 rubric 的机器可读视图（JSON） | 否 |
+| `dshpaper agent run --topic DIR` | 本地模型补写草稿 + 预测合并后门禁 | 否（走本机 Ollama） |
+| `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper flywheel uid/capture/register/report` | 主键、证据快照、写库、链路查询 | `capture` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
@@ -95,7 +99,35 @@ python -m dshpaper.verify --help
 python -m dshpaper.radar --help
 ```
 
-## 4. 四道门禁
+## 4. 从 1 篇到 N 篇：标准是数据，不是 if/else
+
+第 2 篇论文不需要改代码。验收规则写在 `templates/rubric.json` 里，
+三个消费者共用同一份：`check`（打印）、`new`（脚手架）、`agent`（修复闭环）。
+
+```bash
+# 1) 建脚手架：四段正文 + repro + tests + README + 分发物料一次生成
+dshpaper new --slug nerf-slam --title "神经辐射场 SLAM" --discipline rendering
+
+# 2) 它不会自动变绿——失败的项就是待办清单
+dshpaper check --topic examples/nerf-slam
+
+# 3) 让本地模型补"文字缺口"（代码缺口它不碰，也不该碰）
+dshpaper agent run --topic examples/nerf-slam --model qwen3:14b
+```
+
+四种 `discipline` 对应四套判据，加一类只改 JSON：
+
+| discipline | 额外强制什么 |
+|---|---|
+| `registration` | 逆变换真值、`apply(c, d)` 签名、控制点噪声与残差分离 |
+| `rendering` | 指标定义、场景前提、原文分辨率与硬件声明 |
+| `generative` | 输入条件、无官方代码边界、消融与局限性 |
+| `generic` | 输入条件、消融、局限性、自绘素材（新方向先用这套） |
+
+**为什么门禁不放宽**：`new` 生成的骨架故意过不了 `check`（脚本 `SystemExit`、
+测试 `self.fail`）。一个能自己变绿的脚手架，等于给空壳文章发了合格证。
+
+## 5. 四道门禁
 
 `dshpaper verify` 依次判定，任何一道不过即 `status=blocked`、退出码 4：
 
@@ -108,7 +140,7 @@ python -m dshpaper.radar --help
 
 设计取舍写在 [`docs/gates.md`](docs/gates.md)：为什么用 PPM 而不是 PNG（标准库可解析）、为什么双跑而不是单跑、为什么拒绝"通过时追加 INFO 到 reasons"（会让 `passed = not reasons` 翻假）。
 
-## 5. paper_uid：每篇论文一个主键
+## 6. paper_uid：每篇论文一个主键
 
 ```
 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
@@ -129,7 +161,7 @@ data/flywheel.db                           papers / evidence / runs / gates_log 
 
 `register` 是幂等的：同一 `paper_uid` 重复注册不会产生重复证据行，`metrics` 按 `(period, paper_uid, platform)` 覆盖更新。
 
-## 6. 本地 4090 智能体（可选增强）
+## 7. 本地 4090 智能体（可选增强）
 
 流水线本身不需要模型。接上本地模型后，`dsh` 只做**受控编排与草稿生成**，
 事实仍由门禁裁决，外部发布永远是人工闸门。
@@ -150,7 +182,7 @@ pnpm dsh --profile headless \
 踩过的坑（`clampMaxTokensToContext` 兜底成 1、`/no_think` 无效必须 `reasoning_effort:none`、
 `compat` 必须下沉到模型级）逐条记录在 [`docs/agent-local-4090.md`](docs/agent-local-4090.md)。
 
-## 7. 目录结构
+## 8. 目录结构
 
 ```
 dsh-paper/
@@ -197,7 +229,7 @@ push → 探测 Pages 是否启用 → configure-pages → build + verify（35 �
 
 本地预览：`python -m dshpaper site build --site-root site`，然后打开 `site/public/index.html`。
 
-## 8. 设计原则（不可妥协）
+## 9. 设计原则（不可妥协）
 
 1. **零依赖最小复现是基石。** 每篇论文先有一份纯标准库可跑实现，再谈依赖库和 C++/引擎移植。
 2. **算法残差与控制点噪声必须分开写。** 没声明噪声水平的"<5cm 残差"是可疑结论，禁止发布。
@@ -206,7 +238,7 @@ push → 探测 Pages 是否启用 → configure-pages → build + verify（35 �
 5. **模型不能自证。** 任何"通过"必须能追溯到一个哈希、一次 AST 解析或一次双跑比对。
 6. **先本地 Markdown，后多平台。** 平台只做派生，不做首稿。
 
-## 9. 边界与诚实声明
+## 10. 边界与诚实声明
 
 - **样例论文的正文是结构演示**，元数据（DOI / arXiv / 许可）已按一手源核实，但复现是**机制复现**，不是论文训练模型的复刻。`examples/nexus-mesh-diffusion` 明确标注"无官方代码"。
 - **图片全部自绘**（`examples/*/assets/*.svg`），不复制论文原图。
@@ -215,7 +247,7 @@ push → 探测 Pages 是否启用 → configure-pages → build + verify（35 �
 - **Windows 沙箱是部分强制**，不能承担"物理气隙"的安全承诺；气隙要靠断网 + 本地模型 + 人工闸门，不能只靠 deny 列表。
 - 平台费率、免费额度这类**规则类事实**标注了核实日期（2026-12），过期必须重查。
 
-## 10. 文档
+## 11. 文档
 
 | 文档 | 内容 |
 |---|---|
@@ -228,6 +260,8 @@ push → 探测 Pages 是否启用 → configure-pages → build + verify（35 �
 | [`docs/sources.md`](docs/sources.md) | 论文数据源、额度、发布日核实 |
 | [`docs/reproduction.md`](docs/reproduction.md) | 复现仓库规范 |
 | [`docs/distribution.md`](docs/distribution.md) | 一鱼多吃分发 SOP |
+| [`docs/monetization.md`](docs/monetization.md) | 收款路径：Creem / Gumroad 费率与大陆提现事实 |
+| [`docs/assets-protection.md`](docs/assets-protection.md) | 资产分级、双许可、历史清除步骤 |
 | [`docs/toolchain.md`](docs/toolchain.md) | 工具链与许可边界 |
 | [`docs/agent-local-4090.md`](docs/agent-local-4090.md) | 本地 4090 实测结论 |
 | [`docs/agent-dsh-integration.md`](docs/agent-dsh-integration.md) | dsh 源码级接通评估 |
@@ -236,5 +270,13 @@ push → 探测 Pages 是否启用 → configure-pages → build + verify（35 �
 
 ## License
 
-MIT（见 [LICENSE](LICENSE)）。样例论文与第三方素材的许可各自独立，
-商业打包前必须过 `gate_2_spdx_license`。
+双许可，按资产类型区分（逐目录清单见 [NOTICE](NOTICE)）：
+
+| 资产 | 许可 | 你能做什么 |
+|---|---|---|
+| 代码（`dshpaper/**`、`tests/**`、`.github/**`） | [MIT](LICENSE) | 复制、改造、商用、闭源分发 |
+| 内容（`site/content/**`、`examples/**`、`docs/**`、`templates/**`） | [CC BY-NC-SA 4.0](LICENSE-CONTENT) | 转载翻译须署名、以同协议共享，**不得商用** |
+| 证据快照（`agent/state/evidence/**`） | 不属于本仓库 | 版权归原权利人，仅为复算哈希存在，不得转售 |
+
+商业使用内容资产需单独授权。样例论文的 `license_spdx` 会进 `gate_2_spdx_license`：
+NC 许可的仓库，`dshpaper distribute` 直接拒绝生成商业物料。

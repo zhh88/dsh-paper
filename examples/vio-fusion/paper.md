@@ -8,6 +8,7 @@ authors: "【待核实】"
 arxiv: "【待核实：arXiv ID 或 DOI】"
 official_code: "【待核实：URL 或「无」】"
 hardcore_tags: ["科普图解", "公式推导", "附复现代码"]
+discipline: "registration"
 noise_model: "合成数据：控制点噪声 0cm 与 4cm 两组对照"
 date: "2026-12-05"
 slug: "vio-fusion-example"

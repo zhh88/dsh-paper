@@ -3,6 +3,7 @@
 - 时间：本地验收
 - Python：3.13.14
 - 命令：`dshpaper check --topic vio-fusion`
+- 验收 rubric：`templates/rubric.json`（registration）
 
 ## L0 关键输出
 
