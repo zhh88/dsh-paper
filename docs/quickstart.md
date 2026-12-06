@@ -176,7 +176,7 @@ python -m dshpaper check --topic examples/my-topic
 
 ```bash
 python -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
-python -m dshpaper site verify --site-root site   # 35 项
+python -m dshpaper site verify --site-root site   # 项数随论文数增长
 ```
 
 把 `examples/my-topic/paper.md` 导入站点：

@@ -12,6 +12,8 @@ project_page: "https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/"
 discipline: "rendering"
 metrics: "PSNR / SSIM / LPIPS（画质）；FPS（速度，1080p 下论文报告 ≥30 FPS）"
 scenario: "静态场景 + 已校准多视图（COLMAP 稀疏点初始化）；非动态场景、非机器人可碰撞几何"
+metric_literals: ["1080p", "30 FPS"]
+hardware: "RTX 2080"
 hardcore_tags: ["科普图解", "公式推导", "附复现代码"]
 noise_model: "渲染任务无控制点噪声概念；场景前提与硬件条件见 scenario / metrics"
 date: "2026-12-05"

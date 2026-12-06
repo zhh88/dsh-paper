@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect x="0" y="0" width="800" height="600" fill="#FFFFFF"/>
+  <text x="40" y="46" font-family="sans-serif" font-size="21" font-weight="bold" fill="#2C2C2A">信息增益 = 这台相机「新看见」多少采样点</text>
+  <text x="40" y="74" font-family="sans-serif" font-size="13" fill="#888780">论文 Eq.8：Gain = | r_j \ (r_1 ∪ … ∪ r_{j-1}) |，绿点才是新增量</text>
+
+  <!-- left: frustum + sphere -->
+  <rect x="30" y="96" width="470" height="330" rx="8" fill="#FFFFFF" stroke="#B0B0AB" stroke-width="1"/>
+
+  <!-- frustum polygon: apex (70,270), half angle 20deg, to x=440 -->
+  <!-- at x=440: dy = 370*tan20 = 134.6 -->
+  <polygon points="70,270 440,135.4 440,404.6" fill="#E6F1FB" stroke="#85B7EB" stroke-width="1.5"/>
+  <text x="300" y="126" font-family="sans-serif" font-size="12" fill="#0C447C">候选相机 τ_j 的视锥</text>
+
+  <!-- prior coverage region (overlapping, purple) to show "already seen" -->
+  <polygon points="70,270 440,215 440,325" fill="#EEEDFE" stroke="#CECBF6" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="300" y="462" font-family="sans-serif" font-size="11" fill="#534AB7">虚线区 = 前序相机已覆盖过的部分</text>
+
+  <!-- sphere -->
+  <circle cx="300" cy="270" r="85" fill="none" stroke="#888780" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="300" y="180" font-family="sans-serif" font-size="11" fill="#888780" text-anchor="middle">表面球 S_i</text>
+
+  <!-- camera -->
+  <rect x="58" y="260" width="24" height="20" fill="#185FA5"/>
+  <text x="70" y="256" font-family="sans-serif" font-size="11" fill="#185FA5" text-anchor="middle">τ_j</text>
+
+  <!-- sample points: 12 at 30deg steps. inside: 0,±30,±60,±90 ; outside: ±120,150,180 -->
+  <!-- new (green): 0, +30, -30 -->
+  <circle cx="385" cy="270" r="7" fill="#0F6E56"/>
+  <circle cx="373.6" cy="227.5" r="7" fill="#0F6E56"/>
+  <circle cx="373.6" cy="312.5" r="7" fill="#0F6E56"/>
+  <!-- already covered (blue): +60, -60, +90, -90 -->
+  <circle cx="342.5" cy="196.4" r="7" fill="#185FA5"/>
+  <circle cx="342.5" cy="343.6" r="7" fill="#185FA5"/>
+  <circle cx="300" cy="185" r="7" fill="#185FA5"/>
+  <circle cx="300" cy="355" r="7" fill="#185FA5"/>
+  <!-- outside frustum (open) -->
+  <circle cx="257.5" cy="196.4" r="7" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+  <circle cx="257.5" cy="343.6" r="7" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+  <circle cx="215" cy="270" r="7" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+  <circle cx="226.4" cy="227.5" r="7" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+  <circle cx="226.4" cy="312.5" r="7" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+
+  <!-- legend -->
+  <circle cx="52" cy="392" r="6" fill="#0F6E56"/>
+  <text x="66" y="396" font-family="sans-serif" font-size="12" fill="#2C2C2A">本次新增（计入增益）</text>
+  <circle cx="52" cy="414" r="6" fill="#185FA5"/>
+  <text x="66" y="418" font-family="sans-serif" font-size="12" fill="#2C2C2A">前序已覆盖（不计）</text>
+  <circle cx="252" cy="392" r="6" fill="#FFFFFF" stroke="#888780" stroke-width="2"/>
+  <text x="266" y="396" font-family="sans-serif" font-size="12" fill="#2C2C2A">视锥外（不计）</text>
+
+  <!-- right: formula + bar -->
+  <rect x="520" y="96" width="250" height="330" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="540" y="126" font-family="sans-serif" font-size="14" font-weight="bold" fill="#085041">这一步的判据</text>
+  <text x="540" y="156" font-family="sans-serif" font-size="12" fill="#2C2C2A">Gain(τ_j | τ_1…τ_{j-1})</text>
+  <text x="540" y="178" font-family="sans-serif" font-size="12" fill="#2C2C2A">= | r_j \ ∪ r_l |</text>
+  <text x="540" y="206" font-family="sans-serif" font-size="12" fill="#2C2C2A">r_j = 视锥 ∩ 球面采样点</text>
+
+  <line x1="540" y1="224" x2="750" y2="224" stroke="#9FE1CB" stroke-width="1"/>
+
+  <text x="540" y="250" font-family="sans-serif" font-size="12" fill="#2C2C2A">本例示意：3 个绿点</text>
+  <rect x="540" y="262" width="60" height="14" fill="#0F6E56"/>
+  <text x="610" y="274" font-family="sans-serif" font-size="12" fill="#085041">= 增益</text>
+
+  <text x="540" y="306" font-family="sans-serif" font-size="12" fill="#2C2C2A">阈值 φ = 0.1：</text>
+  <text x="540" y="326" font-family="sans-serif" font-size="12" fill="#2C2C2A">增益撑不起 10% 就停手，</text>
+  <text x="540" y="346" font-family="sans-serif" font-size="12" fill="#2C2C2A">不再往轨迹里加相机。</text>
+  <text x="540" y="378" font-family="sans-serif" font-size="11" fill="#888780">所以轨迹是「够用就停」，</text>
+  <text x="540" y="396" font-family="sans-serif" font-size="11" fill="#888780">不是「越密越好」。</text>
+
+  <text x="40" y="470" font-family="sans-serif" font-size="11" fill="#888780">自绘示意图，非论文原图。点位置对应论文「视锥与球面采样求交」的几何关系，颜色仅示意新增/已覆盖的差别。</text>
+  <text x="40" y="492" font-family="sans-serif" font-size="11" fill="#888780">论文用 N′ 个球面采样点近似交集面积；本图与 L0 复现都用「点是否落在视锥内」计数，不做面积积分。</text>
+  <text x="40" y="520" font-family="sans-serif" font-size="11" fill="#888780">依据 Shen et al., SIGGRAPH 2026, §3.4.1 与 Eq.7–Eq.8 重绘。</text>
+</svg>

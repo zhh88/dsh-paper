@@ -7,13 +7,20 @@
 
 ### Added
 
-- **GitHub Pages 自动发布**：`.github/workflows/pages.yml` 先探测 Pages 是否已启用，
-  启用后走 `configure-pages → build + verify → upload-pages-artifact → deploy-pages`；
-  站点每次改动 `site/` 或 `dshpaper/site/` 自动重建发布。线上地址 <https://zhh88.github.io/dsh-paper/>。
-- 站点验收增至 **35 项**，新增"论文页 / 首页无外部 CDN 依赖"。
-
-### Added
-
+- **第二篇论文 `examples/sparse-to-complete`**（Sparse-to-Complete, SIGGRAPH 2026,
+  DOI `10.1145/3799902.3811099`）：完整走通 `new → check → agent → verify → flywheel →
+  site` 全链路，用来验证「第 2 篇不用改代码」这个承诺是否真的成立。
+  该篇为 arXiv 默认非独占分发许可（非 CC），因此 `--target free` 下得到
+  `publishable=true, commercial_allowed=false`——流水线第一次真正区分了「能免费发」与「能卖」。
+- **`meta_echo` / `code_status` 两种规则类型**：判据不再写死某篇论文的常数。
+  `meta_echo` 要求论文在 frontmatter 声明事实（如 `hardware`、`metric_literals`）并在**正文**
+  复述；`code_status` 按 `official_code` 决定该声明「有代码」还是「无官方代码」。
+  frontmatter 匹配前剥离；占位符（`【待核实…】`）不计数。
+- **`TRUSTED_EVIDENCE_DOMAINS` 可信证据源注册表**：按类别登记出版商 / 预印本 / 索引 /
+  代码托管 / `*.github.io` 项目页，替掉 `verify` 里写死两个域名的白名单；
+  后缀放行会留 `INFO_EVIDENCE_DOMAIN_SUFFIX` 记录。
+- **`dshpaper verify --target free|commercial`**（默认 `free`）与 `--allowed-domains` 覆盖；
+  报告新增 `publishable` / `commercial_allowed` / `commercial_blockers`。
 - **`templates/rubric.json` + `dshpaper/rubric.py`**：验收规则从 if/else 抽成数据，
   `check` / `new` / `agent` 三个消费者共用。加一类论文只改 JSON。
 - **`dshpaper new`**：一条命令生成话题脚手架（四段正文、零依赖 repro、失败测试、
@@ -21,13 +28,34 @@
   脚手架**故意**过不了 check——能自动变绿的脚手架等于给空壳发合格证。
 - **`dshpaper agent run`**：本地 Ollama 修复闭环。模型只写 `agent/drafts/` 草稿，
   不碰 `paper.md`；把草稿追加到副本后预测门禁通过数；代码类缺口不进模型上下文。
-  实测 qwen3:14b 一轮 3.5s，18/23 → 预测 21/23（剩下 2 项是需要人写代码的）。
+  实测 qwen3:14b 一轮 3.5–4.4s，第 1 篇 18/23 → 21/23，第 2 篇 16/24 → 19/24。
 - **`dshpaper distribute`**：从 manifest 生成 Creem / Gumroad 上架物料，
   按批次摊平提现费算真实到手；NC 许可直接拒绝生成商业物料。
-- **`tests/test_rubric.py`**：11 项用例，锁住三个样例的规则数不被悄悄改动。
+- **GitHub Pages 自动发布**：`.github/workflows/pages.yml` 先探测 Pages 是否已启用，
+  启用后走 `configure-pages → build + verify → upload-pages-artifact → deploy-pages`。
+  线上地址 <https://zhh88.github.io/dsh-paper/>。
+- **`tests/test_rubric.py`**：锁住四个样例的规则数不被悄悄改动；
+  `test_contract_gate.py` 新增域名注册表与外显白名单两项用例（总计 38 项）。
+
+### Fixed
+
+- **非商用许可的论文永远过不了门禁**：`verify` 曾把资产许可硬编码成
+  `target_commercial=True`，导致 arXiv 默认许可、CC BY-NC 等一律 `blocked`——
+  而免费科普正是这套流水线的主用途。
+- **商业可行性聚合算错**：曾把「证据快照页无许可」也算进商业判定；证据快照永不转售
+  （见 `NOTICE`），不再参与聚合。
+- **`allowed_domains=None` 的语义漂移**：原本表示「不检查」，改注册表后变成「用注册表」。
+  现在显式白名单是穷举的（后缀规则不叠加），`None` 才走注册表。
+- **`new` 的待办会诱导编造**：第 1 篇的 `1080p` / `RTX 2080` 曾被当成 `rendering` 的
+  通用判据，第 2 篇脚手架因此提示「去补 RTX 2080」。现在改为要求声明论文自身的值。
+- 自绘 SVG 里误用 Markdown 的 `**`，在 SVG 中会原样显示星号。
+- **`repro_minimal.py` 的对照基线是假的**：`with_interpolation(accepted, base, n)` 在
+  `len(accepted) <= len(base)` 时提前返回，导致「只在输入间插值」这条基线从未真正插值。
+  拆成 `interpolate_ring`（既有做法）与 `link_planned`（Eq.10）两个函数。
 
 ### Changed
 
+- **站点验收项数不再写死**：随论文数增长（两篇时 41 项），文档里改为「随论文数增长」。
 - **许可拆分为双许可**：`LICENSE` 只授权代码（MIT），新增 `LICENSE-CONTENT`
   （CC BY-NC-SA 4.0）与 `NOTICE`（逐目录清单 + 第三方边界）。
   此前整个仓库一份 MIT，任何人可合法转售长文与图解。
@@ -35,7 +63,7 @@
   重建；`.gitignore` 增加 `dist/`、`agent/drafts/`、`private/`。
 - **去掉 KaTeX CDN**：全站不再请求 jsDelivr，只剩本地 `_static/` 与 `assets/`，
   断网也能完整渲染（正文当前没有公式，需要时自托管 KaTeX）。
-- 首页 `<title>` 不再出现"硬核技术实验室 · 硬核技术实验室"这类重复。
+- 首页 `<title>` 不再出现「硬核技术实验室 · 硬核技术实验室」这类重复。
 - Python 下限由 3.9 提到 **3.10**：`check.py` 用了 `list[str] | None` 且没带
   `__future__` 注解，3.9 导入即崩；CI 矩阵改为 3.10 / 3.11 / 3.13。
 

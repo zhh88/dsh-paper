@@ -100,6 +100,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifacts-dir", required=True)
     parser.add_argument("--gate-report", required=True)
     parser.add_argument("--register", action="store_true")
+    parser.add_argument("--target", choices=["free", "commercial"], default="free",
+                        help="发布目标：free=免费科普（默认），commercial=商业打包，"
+                             "非商用许可在 commercial 下会被拦下")
+    parser.add_argument("--allowed-domains", default="",
+                        help="逗号分隔，覆盖内置可信证据源注册表")
     parser.add_argument("--db", default="data/flywheel.db")
     args = parser.parse_args(argv)
 
@@ -120,9 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         paper_md,
         args.evidence_dir,
         expected_artifact_file=topic_dir / "paper.md",
-        allowed_domains={"arxiv.org", "kesen.realtimerendering.com"},
+        allowed_domains=(set(d.strip().lower() for d in args.allowed_domains.split(",") if d.strip())
+                         or None),
     )
-    g2_asset = gate_spdx_license(manifest.get("license_spdx", "NOASSERTION"), True)
+    target_commercial = args.target == "commercial"
+    g2_asset = gate_spdx_license(manifest.get("license_spdx", "NOASSERTION"), target_commercial)
     g2_evidence = gate_spdx_license("NOASSERTION", False)
     g3 = gate_zero_dependency_ast(topic_dir / "repro_minimal.py")
 
@@ -172,6 +179,18 @@ def main(argv: list[str] | None = None) -> int:
     report = {
         "status": run["status"],
         "paper_uid": uid,
+        "target": args.target,
+        # 只有「会被打进商业包」的资产才决定商业可行性。证据快照是第三方页面留痕，
+        # 永不转售（见 NOTICE），因此 EVIDENCE_PAGE_NOASSERTION 不参与商业判定。
+        "commercial_allowed": all(
+            g["commercial_allowed"] for g in gates
+            if g["rule_id"] != "EVIDENCE_PAGE_NOASSERTION"
+        ),
+        "commercial_blockers": sorted({
+            g["rule_id"] for g in gates
+            if not g["commercial_allowed"] and g["rule_id"] != "EVIDENCE_PAGE_NOASSERTION"
+        }),
+        "publishable": all(g["passed"] for g in gates),
         "run_id": run["run_id"],
         "gates": gates,
         "run": run,

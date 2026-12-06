@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect x="0" y="0" width="800" height="600" fill="#242A2E"/>
+  <text x="40" y="46" font-family="sans-serif" font-size="21" font-weight="bold" fill="#E8E8E4">S2C-3D：从 4–8 张无位姿照片到完整三维场景</text>
+  <text x="40" y="74" font-family="sans-serif" font-size="13" fill="#B0B0AB">三个阶段，两种输入，一个输出。绿色 = 本文拿掉就掉点的东西</text>
+
+  <!-- Stage 1 -->
+  <rect x="40" y="100" width="220" height="150" rx="8" fill="#16304C" stroke="#2E5B85" stroke-width="1.5"/>
+  <text x="58" y="126" font-family="sans-serif" font-size="14" font-weight="bold" fill="#7FB2EA">① 稀疏输入</text>
+  <text x="58" y="150" font-family="sans-serif" font-size="12" fill="#E8E8E4">4–8 张照片，不带位姿</text>
+  <text x="58" y="170" font-family="sans-serif" font-size="12" fill="#E8E8E4">不做 COLMAP，不要求覆盖</text>
+  <!-- small image icons -->
+  <rect x="58" y="184" width="30" height="22" fill="#242A2E" stroke="#92C4F5"/>
+  <rect x="94" y="184" width="30" height="22" fill="#242A2E" stroke="#92C4F5"/>
+  <rect x="130" y="184" width="30" height="22" fill="#242A2E" stroke="#92C4F5"/>
+  <rect x="166" y="184" width="30" height="22" fill="#242A2E" stroke="#92C4F5"/>
+  <text x="204" y="200" font-family="sans-serif" font-size="12" fill="#B0B0AB">…</text>
+
+  <!-- Stage 2 -->
+  <rect x="290" y="100" width="220" height="150" rx="8" fill="#16304C" stroke="#2E5B85" stroke-width="1.5"/>
+  <text x="308" y="126" font-family="sans-serif" font-size="14" font-weight="bold" fill="#7FB2EA">② π³ 前馈几何</text>
+  <text x="308" y="150" font-family="sans-serif" font-size="12" fill="#E8E8E4">直接回归仿射不变位姿</text>
+  <text x="308" y="170" font-family="sans-serif" font-size="12" fill="#E8E8E4">+ 尺度不变点云 P</text>
+  <text x="308" y="196" font-family="sans-serif" font-size="12" fill="#7FB2EA">→ 初始化低质量高斯 G₀</text>
+  <text x="308" y="220" font-family="sans-serif" font-size="11" fill="#B0B0AB">替代 SfM：稀疏输入下更稳</text>
+
+  <!-- Stage 3 -->
+  <rect x="540" y="100" width="220" height="150" rx="8" fill="#14362C" stroke="#5FD3AC" stroke-width="1.5"/>
+  <text x="558" y="126" font-family="sans-serif" font-size="14" font-weight="bold" fill="#A9E5D1">③ 场景专用扩散</text>
+  <text x="558" y="150" font-family="sans-serif" font-size="12" fill="#E8E8E4">用输入图自己造退化对</text>
+  <text x="558" y="170" font-family="sans-serif" font-size="12" fill="#E8E8E4">LoRA 微调，冻结 VAE 编码器</text>
+  <text x="558" y="196" font-family="sans-serif" font-size="12" fill="#A9E5D1">→ 消掉「先验与场景的域差」</text>
+  <text x="558" y="220" font-family="sans-serif" font-size="11" fill="#B0B0AB">3000 步 / lr 2e-5 / warmup 500</text>
+
+  <!-- arrows stage row -->
+  <line x1="262" y1="175" x2="286" y2="175" stroke="#6AB4F5" stroke-width="2"/>
+  <polygon points="286,175 278,171 278,179" fill="#6AB4F5"/>
+  <line x1="512" y1="175" x2="536" y2="175" stroke="#6AB4F5" stroke-width="2"/>
+  <polygon points="536,175 528,171 528,179" fill="#6AB4F5"/>
+
+  <!-- Stage 4 -->
+  <rect x="40" y="290" width="220" height="150" rx="8" fill="#14362C" stroke="#5FD3AC" stroke-width="1.5"/>
+  <text x="58" y="316" font-family="sans-serif" font-size="14" font-weight="bold" fill="#A9E5D1">④ 轨迹规划</text>
+  <text x="58" y="340" font-family="sans-serif" font-size="12" fill="#E8E8E4">在房间外包盒里随机撒相机</text>
+  <text x="58" y="360" font-family="sans-serif" font-size="12" fill="#E8E8E4">算「新增覆盖点」＝信息增益</text>
+  <text x="58" y="380" font-family="sans-serif" font-size="12" fill="#E8E8E4">增益 &gt; φ=0.1 才收下</text>
+  <text x="58" y="406" font-family="sans-serif" font-size="12" fill="#A9E5D1">→ 相机连到最近的 2 台</text>
+  <text x="58" y="426" font-family="sans-serif" font-size="11" fill="#B0B0AB">既覆盖全场景，又让邻居互补</text>
+
+  <!-- Stage 5 -->
+  <rect x="290" y="290" width="220" height="150" rx="8" fill="#25224A" stroke="#8F86E8" stroke-width="1.5"/>
+  <text x="308" y="316" font-family="sans-serif" font-size="14" font-weight="bold" fill="#D6D1FF">⑤ 一致性引导采样</text>
+  <text x="308" y="340" font-family="sans-serif" font-size="12" fill="#E8E8E4">冻结扩散模型，把「邻居点渲染」</text>
+  <text x="308" y="360" font-family="sans-serif" font-size="12" fill="#E8E8E4">与修复图的 L1 差当能量梯度</text>
+  <text x="308" y="380" font-family="sans-serif" font-size="12" fill="#E8E8E4">反传进采样，不训练</text>
+  <text x="308" y="406" font-family="sans-serif" font-size="12" fill="#D6D1FF">→ 跨视图冲突被压下去</text>
+  <text x="308" y="426" font-family="sans-serif" font-size="11" fill="#B0B0AB">r_t = 4 轮修复-优化交替</text>
+
+  <!-- Stage 6 output -->
+  <rect x="540" y="290" width="220" height="150" rx="8" fill="#381C1C" stroke="#FF6B6B" stroke-width="1.5"/>
+  <text x="558" y="316" font-family="sans-serif" font-size="14" font-weight="bold" fill="#F2ADAD">⑥ 对照：旧方法会留下</text>
+  <text x="558" y="342" font-family="sans-serif" font-size="12" fill="#FFD5D5">· 大块缺失（天花板、墙角）</text>
+  <text x="558" y="364" font-family="sans-serif" font-size="12" fill="#FFD5D5">· 模糊的高斯与拖影</text>
+  <text x="558" y="386" font-family="sans-serif" font-size="12" fill="#FFD5D5">· 域差导致的修复失效</text>
+  <text x="558" y="414" font-family="sans-serif" font-size="12" fill="#F2ADAD">原因：只在输入视角间插值</text>
+
+  <line x1="262" y1="365" x2="286" y2="365" stroke="#6AB4F5" stroke-width="2"/>
+  <polygon points="286,365 278,361 278,369" fill="#6AB4F5"/>
+  <line x1="512" y1="365" x2="536" y2="365" stroke="#6AB4F5" stroke-width="2"/>
+  <polygon points="536,365 528,361 528,369" fill="#6AB4F5"/>
+
+  <!-- output bar -->
+  <rect x="40" y="472" width="720" height="52" rx="8" fill="#14362C" stroke="#79CFB2" stroke-width="2"/>
+  <text x="60" y="504" font-family="sans-serif" font-size="15" font-weight="bold" fill="#D8F5EA">输出：高保真 3D 高斯 G* —— 缺失区域被补齐，跨视角不再打架</text>
+  <text x="640" y="504" font-family="sans-serif" font-size="12" fill="#A9E5D1">RTX 4090</text>
+
+  <text x="40" y="556" font-family="sans-serif" font-size="11" fill="#B0B0AB">自绘示意图，非论文原图。依据 Shen et al., SIGGRAPH 2026, §3.2–§3.5 与 Fig.2 的文字描述重绘。</text>
+  <text x="40" y="576" font-family="sans-serif" font-size="11" fill="#B0B0AB">论文标题：Sparse-to-Complete: From Sparse Image Captures to Complete 3D Scenes（DOI 10.1145/3799902.3811099）</text>
+</svg>

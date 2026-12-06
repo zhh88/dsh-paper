@@ -29,10 +29,12 @@
          "message": "长文含 metrics 指标定义字段", "hint": "写 metrics: 并逐个定义 PSNR/SSIM/FPS 的计算方式"},
         {"id": "scenario", "type": "contains_all", "file": "paper.md", "values": ["scenario:"],
          "message": "长文含 scenario 场景前提字段", "hint": "写 scenario: 说明数据集、分辨率、视角范围"},
-        {"id": "paper_metric", "type": "contains_all", "file": "paper.md", "values": ["1080p", "30 FPS"],
-         "message": "引用 1080p ≥30 FPS 论文指标", "hint": "给出论文原始分辨率与帧率，不要只写 FPS 数字"},
-        {"id": "hardware", "type": "contains_all", "file": "paper.md", "values": ["RTX 2080"],
-         "message": "标注论文硬件条件", "hint": "标注论文实测所用硬件（如 RTX 2080）"},
+        {"id": "paper_metric", "type": "meta_echo", "meta_key": "metric_literals", "file": "paper.md",
+         "message": "正文复述论文实测的原始分辨率/帧率/数值",
+         "hint": "在 paper.md 前置元信息写 metric_literals: [\"<论文原文数字>\"]，并在正文复述同样的字面值"},
+        {"id": "hardware", "type": "meta_echo", "meta_key": "hardware", "file": "paper.md",
+         "message": "正文标注论文硬件条件",
+         "hint": "写 hardware: \"<论文实测所用型号>\"，并在正文说明该硬件的实测条件"},
         {"id": "not_any_hardware", "type": "contains_all", "file": "paper.md", "values": ["不代表"],
          "message": "声明指标不代表任意硬件", "hint": "补一句：该指标不代表任意硬件/任意场景下的表现"},
         {"id": "readme_metric", "type": "contains_any", "files": ["repo-README.md"], "values": ["PSNR", "FPS"],
@@ -44,8 +46,9 @@
       "rules": [
         {"id": "input_condition", "type": "contains_any", "files": ["paper.md"], "values": ["前提声明", "输入条件"],
          "message": "长文声明指标的输入条件", "hint": "写清输入条件（点云密度、噪声、分辨率）"},
-        {"id": "no_official_code", "type": "contains_any", "files": ["paper.md"], "values": ["无官方代码", "没有官方"],
-         "message": "长文声明无官方代码事实", "hint": "若论文无官方代码，必须在长文里写明，不能含糊"},
+        {"id": "code_status", "type": "code_status", "file": "paper.md",
+         "message": "长文的官方代码事实与声明一致",
+         "hint": "按 paper.md 的 official_code 字段如实写：无代码就写「无官方代码」，有代码就点明可获取"},
         {"id": "mechanism_vs_model", "type": "contains_all", "file": "paper.md", "values": ["不代表论文训练模型"],
          "message": "长文区分机制复现与模型复现", "hint": "明确写：本复现不代表论文训练模型，只复现机制"},
         {"id": "ablation", "type": "contains_all", "file": "paper.md", "values": ["消融"],
@@ -56,8 +59,9 @@
          "message": "长文引用自绘素材", "hint": "引用自绘 assets/fig*.svg，不得复制论文原图"},
         {"id": "readme_hd_cd", "type": "contains_all", "file": "repo-README.md", "values": ["HD", "CD"],
          "message": "README 声明重建评测指标", "hint": "在 repo-README.md 里写 HD / CD 两个重建指标"},
-        {"id": "readme_no_official", "type": "contains_any", "files": ["repo-README.md"], "values": ["无官方代码", "没有官方"],
-         "message": "README 声明无官方代码", "hint": "repo-README.md 同步声明无官方代码"}
+        {"id": "readme_code_status", "type": "code_status", "file": "repo-README.md",
+         "message": "README 的代码事实声明与正文一致",
+         "hint": "repo-README.md 同步声明官方代码状态（无则写明「无官方代码」）"}
       ]
     },
     "generic": {

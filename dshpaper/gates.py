@@ -104,6 +104,51 @@ ALLOWED_IMPORTS = {
     "zlib",
 }
 
+#: 可信证据源：按「来源类别」登记，而不是按某一篇论文实际用到的域名。
+#: 加一类来源（例如新的预印本站）只需要改这里，不需要改任何判据逻辑。
+TRUSTED_EVIDENCE_DOMAINS = {
+    # 出版商 / DOI 解析
+    "doi.org", "dl.acm.org", "ieeexplore.ieee.org", "link.springer.com",
+    "openaccess.thecvf.com", "www.sciencedirect.com", "onlinelibrary.wiley.com",
+    "www.usenix.org", "proceedings.mlr.press",
+    # 预印本 / 开放评审
+    "arxiv.org", "export.arxiv.org", "openreview.net",
+    # 索引与社区目录
+    "kesen.realtimerendering.com", "paperswithcode.com", "huggingface.co",
+    # 代码托管
+    "github.com", "api.github.com", "raw.githubusercontent.com", "gitlab.com",
+}
+
+#: 允许的托管后缀。GitHub Pages 上的项目主页是论文官方页的常见形态，
+#: 但任何人都能开一个，所以按后缀放行时会在门禁里留一条 INFO 记录。
+TRUSTED_HOST_SUFFIXES = (".github.io",)
+
+
+def domain_allowed(host: str, allowed: set[str] | None = None) -> tuple[bool, bool]:
+    """返回 (allowed, soft)。soft=True 表示靠后缀放行，需留痕。
+
+    `allowed=None` 走内置注册表（含托管后缀）；传了显式集合就是穷举白名单，
+    不再套用后缀规则——否则调用方给的限制会被悄悄放宽。
+    """
+    host = host.lower().strip()
+    if allowed is not None:
+        for domain in allowed:
+            domain = domain.lower().strip()
+            if domain.startswith("*.") and host.endswith(domain[1:]):
+                return True, True
+            if host == domain:
+                return True, False
+        return False, False
+
+    for domain in TRUSTED_EVIDENCE_DOMAINS:
+        if host == domain.lower():
+            return True, False
+    for suffix in TRUSTED_HOST_SUFFIXES:
+        if host.endswith(suffix):
+            return True, True
+    return False, False
+
+
 FORBIDDEN_CALLS = {"__import__", "exec", "eval", "compile"}
 FORBIDDEN_OS_ATTR_PREFIXES = ("system", "popen", "exec", "spawn", "fork")
 
@@ -217,10 +262,14 @@ def gate_fact_and_provenance(
             reasons.append(f"EVIDENCE_HTTP_STATUS[{index}]: {item.http_status}")
         if parse_iso_datetime(item.fetched_at) is None:
             reasons.append(f"INVALID_FETCHED_AT[{index}]: {item.fetched_at}")
-        if allowed_domains:
-            host = re.sub(r"^https?://", "", item.source_url).split("/", 1)[0].lower()
-            if host not in {domain.lower() for domain in allowed_domains}:
-                reasons.append(f"EVIDENCE_DOMAIN_NOT_ALLOWED[{index}]: {host}")
+        host = re.sub(r"^https?://", "", item.source_url).split("/", 1)[0].lower()
+        ok, soft = domain_allowed(host, allowed_domains)
+        if not ok:
+            reasons.append(f"EVIDENCE_DOMAIN_NOT_ALLOWED[{index}]: {host}")
+        elif soft:
+            reasons.append(
+                f"INFO_EVIDENCE_DOMAIN_SUFFIX[{index}]: {host} 按托管后缀放行，非注册表精确匹配"
+            )
 
     stage = envelope.payload.get("source_stage", "unknown")
     if stage not in SOURCE_STAGE_VALUES:
@@ -243,9 +292,11 @@ def gate_fact_and_provenance(
     if "[NEEDS_VERIFY]" in article_markdown:
         reasons.append("UNRESOLVED_NEEDS_VERIFY: 正文仍有未核验标记")
 
+    # INFO_ 开头的条目是留痕，不是失败（与 gate_2/gate_4 的约定一致）
+    blocking = [r for r in reasons if not r.startswith("INFO_")]
     return GateResult(
         "gate_1_fact_provenance",
-        passed=not reasons,
+        passed=not blocking,
         reasons=reasons,
         commercial_allowed=True,
     )

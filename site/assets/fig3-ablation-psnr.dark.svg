@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect x="0" y="0" width="800" height="600" fill="#242A2E"/>
+  <text x="40" y="46" font-family="sans-serif" font-size="21" font-weight="bold" fill="#E8E8E4">消融：三个组件各自值多少 PSNR</text>
+  <text x="40" y="74" font-family="sans-serif" font-size="13" fill="#B0B0AB">Replica 数据集，6-view 设置，PSNR ↑（论文 Table 2）。括号内为相对完整模型的差值</text>
+
+  <!-- axis -->
+  <line x1="260" y1="100" x2="260" y2="470" stroke="#B0B0AB" stroke-width="1"/>
+  <line x1="260" y1="470" x2="720" y2="470" stroke="#B0B0AB" stroke-width="1"/>
+  <!-- ticks: 17.5 -> 20.5 over 460 px -->
+  <line x1="260" y1="470" x2="260" y2="476" stroke="#B0B0AB"/>
+  <text x="260" y="492" font-family="sans-serif" font-size="11" fill="#B0B0AB" text-anchor="middle">17.5</text>
+  <line x1="413" y1="470" x2="413" y2="476" stroke="#B0B0AB"/>
+  <text x="413" y="492" font-family="sans-serif" font-size="11" fill="#B0B0AB" text-anchor="middle">18.5</text>
+  <line x1="567" y1="470" x2="567" y2="476" stroke="#B0B0AB"/>
+  <text x="567" y="492" font-family="sans-serif" font-size="11" fill="#B0B0AB" text-anchor="middle">19.5</text>
+  <line x1="720" y1="470" x2="720" y2="476" stroke="#B0B0AB"/>
+  <text x="720" y="492" font-family="sans-serif" font-size="11" fill="#B0B0AB" text-anchor="middle">20.5</text>
+  <text x="490" y="512" font-family="sans-serif" font-size="11" fill="#B0B0AB" text-anchor="middle">PSNR (dB)</text>
+
+  <!-- row 1: full -->
+  <text x="248" y="128" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">完整模型</text>
+  <rect x="260" y="112" width="438" height="30" fill="#5FD3AC"/>
+  <text x="706" y="132" font-family="sans-serif" font-size="12" font-weight="bold" fill="#A9E5D1">20.360</text>
+
+  <!-- row 2: w/o noise finetuning 19.815 -->
+  <text x="248" y="188" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">去掉噪声微调</text>
+  <rect x="260" y="172" width="355" height="30" fill="#FF6B6B"/>
+  <text x="623" y="192" font-family="sans-serif" font-size="12" fill="#F2ADAD">19.815 (−0.545)</text>
+
+  <!-- row 3: w/o camera trajectory planning 18.253 -->
+  <text x="248" y="248" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">去掉轨迹规划</text>
+  <rect x="260" y="232" width="116" height="30" fill="#FF6B6B"/>
+  <text x="384" y="252" font-family="sans-serif" font-size="12" fill="#F2ADAD">18.253 (−2.107)</text>
+
+  <!-- row 4: w/ Difix3D+ 18.160 -->
+  <text x="248" y="308" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">换成 Difix3D+ 模型</text>
+  <rect x="260" y="292" width="101" height="30" fill="#8F86E8"/>
+  <text x="369" y="312" font-family="sans-serif" font-size="12" fill="#D6D1FF">18.160 (−2.200)</text>
+
+  <!-- row 5: w/o view consistency 18.129 -->
+  <text x="248" y="368" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">去掉一致性引导</text>
+  <rect x="260" y="352" width="96" height="30" fill="#FF6B6B"/>
+  <text x="364" y="372" font-family="sans-serif" font-size="12" fill="#F2ADAD">18.129 (−2.231)</text>
+
+  <!-- row 6: w/o mask finetuning 18.522 -->
+  <text x="248" y="428" font-family="sans-serif" font-size="12" fill="#E8E8E4" text-anchor="end">去掉掩码微调</text>
+  <rect x="260" y="412" width="157" height="30" fill="#FF6B6B"/>
+  <text x="425" y="432" font-family="sans-serif" font-size="12" fill="#F2ADAD">18.522 (−1.838)</text>
+
+  <!-- legend -->
+  <rect x="40" y="540" width="14" height="12" fill="#5FD3AC"/>
+  <text x="60" y="551" font-family="sans-serif" font-size="11" fill="#E8E8E4">完整</text>
+  <rect x="120" y="540" width="14" height="12" fill="#FF6B6B"/>
+  <text x="140" y="551" font-family="sans-serif" font-size="11" fill="#E8E8E4">去掉某组件</text>
+  <rect x="240" y="540" width="14" height="12" fill="#8F86E8"/>
+  <text x="260" y="551" font-family="sans-serif" font-size="11" fill="#E8E8E4">换成通用预训练模型</text>
+
+  <text x="40" y="578" font-family="sans-serif" font-size="11" fill="#B0B0AB">自绘柱状图，非论文原图；数值取自 Table 2，四舍五入到三位小数。所有行都在 Replica 6-view，可横比。</text>
+</svg>

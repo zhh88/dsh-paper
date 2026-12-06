@@ -64,6 +64,13 @@ papers ──1:N──> evidence
 实测：对同一 manifest 连跑两次 `register`，`evidence` 仍是 2 行、`metrics` 仍是 4 行。
 有 `test_register_is_idempotent_for_evidence_and_metrics` 守着。
 
+**幂等的边界要说清**：`runs` 与 `gates_log` 是**追加式审计**，`run_id` 里带 UTC 时间戳，
+所以同一篇论文校验两次会多一行 run、每道门禁多一行判定。这是**设计**，不是幂等失效——
+"幂等"在这里指**身份型数据**（论文、证据、指标）不会重复，而"某时某刻跑过一次"本身
+就是两条不同的事实。要看当前状态看 `report`，要看历史看 `runs`。
+
+两篇已注册时的基线：`papers 2 / evidence 6 / metrics 7`（`runs` 与 `gates_log` 随校验次数增长）。
+
 ## 4. 命令
 
 ```bash

@@ -114,7 +114,10 @@ class GateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             envelope, article, artifact, raw_dir = self.make_envelope(tmp)
-            result = gate.gate_fact_and_provenance(envelope, article, raw_dir, artifact)
+            result = gate.gate_fact_and_provenance(
+                envelope, article, raw_dir, artifact,
+                allowed_domains={"example.org"},  # 用例用的是假域名，显式放行
+            )
             self.assertTrue(result.passed, result.reasons)
 
     def test_fact_gate_detects_tampered_evidence(self) -> None:
@@ -131,13 +134,27 @@ class GateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             envelope, _, artifact, raw_dir = self.make_envelope(tmp, stage="preprint")
-            bad = gate.gate_fact_and_provenance(envelope, "普通正文", raw_dir, artifact)
+            bad = gate.gate_fact_and_provenance(
+                envelope, "普通正文", raw_dir, artifact, allowed_domains={"example.org"})
             self.assertFalse(bad.passed)
             self.assertTrue(any("PREPRINT_NOTICE_MISSING" in item for item in bad.reasons))
 
             good_article = "本文为预印本，非最终版。"
-            good = gate.gate_fact_and_provenance(envelope, good_article, raw_dir, artifact)
+            good = gate.gate_fact_and_provenance(
+                envelope, good_article, raw_dir, artifact, allowed_domains={"example.org"})
             self.assertTrue(good.passed, good.reasons)
+
+    def test_domain_registry_rejects_unknown_host(self) -> None:
+        # 默认走内置注册表：随机域名必须被拦下，常见出版商/托管必须放行
+        self.assertEqual(gate.domain_allowed("randomblog.example"), (False, False))
+        self.assertEqual(gate.domain_allowed("arxiv.org"), (True, False))
+        self.assertEqual(gate.domain_allowed("api.github.com"), (True, False))
+        self.assertEqual(gate.domain_allowed("gapszju.github.io"), (True, True))
+
+    def test_explicit_allowlist_is_exhaustive(self) -> None:
+        # 显式白名单不能再被托管后缀悄悄放宽
+        self.assertEqual(gate.domain_allowed("gapszju.github.io", {"arxiv.org"}),
+                         (False, False))
 
     def test_spdx_gate_does_not_false_block_ncsa(self) -> None:
         result = gate.gate_spdx_license("NCSA", target_commercial_bundle=True)

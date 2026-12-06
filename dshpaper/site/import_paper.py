@@ -15,6 +15,8 @@ import re
 import shutil
 from pathlib import Path
 
+from ..contract import write_text_lf
+
 
 def add_frontmatter_fields(text: str, tags: list[str], description: str, repo: str) -> str:
     if not text.startswith("---\n"):
@@ -81,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out = site / "content" / "papers" / f"{args.slug}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
+    write_text_lf(out, text)  # 站点内容要入库，必须锁 LF，否则跨平台哈希漂移
 
     # 复制亮版素材
     copied = 0

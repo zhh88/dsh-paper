@@ -30,7 +30,7 @@ gate_fact_and_provenance(envelope_dict, article_markdown, raw_evidence_dir,
 2. 证据逐条：快照文件存在 → `sha256_file(snapshot) == evidence.content_hash`
 3. `source_stage` ∈ `{preprint, accepted, proceedings, unknown}`
 4. DOI 形状 `^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$`
-5. 域名白名单（`verify` 默认只放 `arxiv.org`、`kesen.realtimerendering.com`）
+5. 证据域名：默认走内置**可信证据源注册表**（见下），`--allowed-domains` 可覆盖
 6. `artifact_hash` 与磁盘上的 `paper.md` 实际哈希比对
 
 第 6 条是关键：它把"文章被改过"这件事变成可发现的。改了正文却不重跑 `verify`，
@@ -46,7 +46,7 @@ gate_fact_and_provenance(envelope_dict, article_markdown, raw_evidence_dir,
 | `CC-BY-NC-*`, `LicenseRef-*-NonCommercial`, `LicenseRef-Research-Only` | 阻断商业 | `NON_COMMERCIAL_EXACT` |
 | 含 `non-commercial` / `research only` / `evaluation only` 的字符串 | 阻断商业 | `NC_PATTERNS` 正则兜底 |
 | `NOASSERTION` | 阻断商业 | 没声明就是没授权 |
-| 任意 `LicenseRef-*` | 阻断商业 | 需人工核实 |
+| 任意 `LicenseRef-*` | 阻断商业 | 需人工核实（例如 arXiv 默认的 `nonexclusive-distrib`） |
 | 其它未知 token | 阻断商业 | 保守失败 |
 
 两个刻意的设计：
@@ -127,3 +127,43 @@ if passed:
 5. `dshpaper check --topic examples/<demo>` 复跑全绿
 
 第 4 步是硬要求：**没有反向用例的门禁等于没有门禁。**
+
+## 可信证据源注册表
+
+`TRUSTED_EVIDENCE_DOMAINS` 与 `TRUSTED_HOST_SUFFIXES` 在 `dshpaper/gates.py`，按**来源类别**登记：
+
+| 类别 | 域名 |
+|---|---|
+| 出版商 / DOI | `doi.org` `dl.acm.org` `ieeexplore.ieee.org` `link.springer.com` `openaccess.thecvf.com` `www.sciencedirect.com` `onlinelibrary.wiley.com` `www.usenix.org` `proceedings.mlr.press` |
+| 预印本 / 开放评审 | `arxiv.org` `export.arxiv.org` `openreview.net` |
+| 索引与社区 | `kesen.realtimerendering.com` `paperswithcode.com` `huggingface.co` |
+| 代码托管 | `github.com` `api.github.com` `raw.githubusercontent.com` `gitlab.com` |
+| 托管后缀 | `*.github.io`（论文项目页的常见形态） |
+
+三条语义约定：
+
+1. **不再把某一篇论文用到的域名写成常量。** 之前 `verify` 里写死 `{"arxiv.org", "kesen.realtimerendering.com"}`，
+   第 2 篇一加项目页与官方仓库就报 `EVIDENCE_DOMAIN_NOT_ALLOWED`——这是把样例的事实当成了普适规则。
+2. **后缀放行必须留痕。** `*.github.io` 谁都能开，靠后缀放行的证据会追加
+   `INFO_EVIDENCE_DOMAIN_SUFFIX[i]`，写进 `gate_report`。INFO 不参与 `passed` 判定。
+3. **显式白名单是穷举的。** 传了 `--allowed-domains` 就只认那几个，后缀规则不再叠加——
+   否则调用方给的限制会被悄悄放宽。
+
+## 发布目标：`--target free|commercial`
+
+`gate_spdx_license` 早就支持 `target_commercial_bundle`，但 `verify` 曾把它写死成 `True`，
+后果是**任何非商业许可的论文都永远过不了门禁**——而免费科普恰恰是这套流水线的主要用途。
+
+现在 `dshpaper verify --target free`（默认）下，非商业许可会得到：
+
+```
+status            ok          # 可以发布
+publishable       true
+commercial_allowed false      # 但不可打包售卖
+commercial_blockers ["PUBLICATION_ASSET_SPDX"]
+```
+
+`--target commercial` 下同一篇会被 `COMMERCIAL_BLOCKED_BY_LICENSE` 拦下，退出码 4。
+
+**商业可行性只按「会进商业包」的资产判**：`EVIDENCE_PAGE_NOASSERTION` 这一行（第三方页面留痕）
+不参与聚合，因为快照永不转售（见 `NOTICE`）。

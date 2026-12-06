@@ -1,0 +1,195 @@
+{
+  "arxiv_id": "2605.05664",
+  "cost_usd": 0,
+  "created_at": "2026-12-06T07:05:00+00:00",
+  "discipline": "rendering",
+  "doi": "10.1145/3799902.3811099",
+  "duration_ms": 1962,
+  "evidence": [
+    {
+      "content_hash": "sha256:5483c1da6e51c3422b247b9e761f4b328c9d9e0cd81dbbddd8c34030f0ecde91",
+      "etag": "",
+      "evidence_id": "5483c1da6e51c342",
+      "fetched_at": "2026-12-06T07:15:57+00:00",
+      "final_url": "https://arxiv.org/abs/2605.05664",
+      "http_status": 200,
+      "last_modified": "Mon, 24 Aug 2026 19:27:42 GMT",
+      "license_source": "arXiv abs page: view license -> arXiv non-exclusive distribution (not a CC license)",
+      "license_spdx": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
+      "media_type": "text/html",
+      "source_url": "https://arxiv.org/abs/2605.05664",
+      "verified_at": "2026-12-06T07:15:57+00:00"
+    },
+    {
+      "content_hash": "sha256:bf17d06fad8cefadedffc610d677df4f062b0fd673b3c9ed17ad8c5523db36c1",
+      "etag": "",
+      "evidence_id": "bf17d06fad8cefad",
+      "fetched_at": "2026-12-06T07:16:02+00:00",
+      "final_url": "https://kesen.realtimerendering.com/sig2026-changelog.html",
+      "http_status": 200,
+      "last_modified": "Fri, 18 Sep 2026 00:32:26 GMT",
+      "license_source": "index page; no explicit reuse license",
+      "license_spdx": "NOASSERTION",
+      "media_type": "text/html",
+      "source_url": "https://kesen.realtimerendering.com/sig2026-changelog.html",
+      "verified_at": "2026-12-06T07:16:02+00:00"
+    },
+    {
+      "content_hash": "sha256:d8c6795d93dd054b1b811f09fd4b058fb61e171402cffbe2c1d29bf62919df82",
+      "etag": "\"6ae97c08-2536\"",
+      "evidence_id": "d8c6795d93dd054b",
+      "fetched_at": "2026-12-06T07:16:04+00:00",
+      "final_url": "https://gapszju.github.io/S2C-3D/",
+      "http_status": 200,
+      "last_modified": "Tue, 03 Nov 2026 06:15:36 GMT",
+      "license_source": "project page; no explicit reuse license",
+      "license_spdx": "NOASSERTION",
+      "media_type": "text/html",
+      "source_url": "https://gapszju.github.io/S2C-3D/",
+      "verified_at": "2026-12-06T07:16:04+00:00"
+    },
+    {
+      "content_hash": "sha256:de7fb205cfdb0276b66cc6b3dd8f14d342b5ad7bd055ec64ab1ca16bfa279823",
+      "etag": "W/\"de7fb205cfdb0276b66cc6b3dd8f14d342b5ad7bd055ec64ab1ca16bfa279823\"",
+      "evidence_id": "de7fb205cfdb0276",
+      "fetched_at": "2026-12-06T07:16:05+00:00",
+      "final_url": "https://api.github.com/repos/yyyoungs/S2C-3D",
+      "http_status": 200,
+      "last_modified": "Sat, 28 Nov 2026 17:19:32 GMT",
+      "license_source": "GitHub API license.spdx_id = MIT (code only; does not cover the paper text or figures)",
+      "license_spdx": "MIT",
+      "media_type": "application/json",
+      "source_url": "https://api.github.com/repos/yyyoungs/S2C-3D",
+      "verified_at": "2026-12-06T07:16:05+00:00"
+    }
+  ],
+  "gates": [
+    {
+      "checked_at": "2026-12-06T07:19:42+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_1_fact_provenance",
+      "passed": true,
+      "reasons": [
+        "INFO_EVIDENCE_DOMAIN_SUFFIX[2]: gapszju.github.io 按托管后缀放行，非注册表精确匹配"
+      ],
+      "rule_id": "SOURCE_STAGE_AND_EVIDENCE_HASH"
+    },
+    {
+      "checked_at": "2026-12-06T07:19:42+00:00",
+      "commercial_allowed": false,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "INFO_FREE_ONLY: 允许免费科普，商业打包已锁定禁用",
+        "SPDX_UNVERIFIED_LICENSE_REF: LicenseRef-arXiv-nonexclusive-distrib-1.0，需人工核实后才能商业打包"
+      ],
+      "rule_id": "PUBLICATION_ASSET_SPDX"
+    },
+    {
+      "checked_at": "2026-12-06T07:19:42+00:00",
+      "commercial_allowed": false,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "INFO_FREE_ONLY: 允许免费科普，商业打包已锁定禁用",
+        "SPDX_NON_COMMERCIAL: NOASSERTION"
+      ],
+      "rule_id": "EVIDENCE_PAGE_NOASSERTION"
+    },
+    {
+      "checked_at": "2026-12-06T07:19:42+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_3_zero_dep_ast",
+      "passed": true,
+      "reasons": [],
+      "rule_id": "ZERO_DEP_IMPORT_WHITELIST"
+    },
+    {
+      "checked_at": "2026-12-06T07:19:42+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_4_visual_determinism",
+      "passed": true,
+      "reasons": [
+        "INFO_VISUAL_STD: run1=23.04, run2=23.04"
+      ],
+      "rule_id": "VISUAL_DUAL_RUN_AND_STD"
+    }
+  ],
+  "last_verified_at": "2026-12-06T07:19:42+00:00",
+  "license_spdx": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
+  "metrics": [
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "x",
+      "stars": 0,
+      "upvotes": 0
+    },
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "zhihu",
+      "stars": 0,
+      "upvotes": 0
+    },
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "github",
+      "stars": 0,
+      "upvotes": 0
+    }
+  ],
+  "notes": "第 2 篇。轨迹规划机制已复现（纯标准库，16 项测试）；扩散修复与一致性采样未复现，文中不含相关声称。score_json: first_hand_source=2（arXiv+Ke-Sen+项目页+官方仓库四处交叉）, license_clarity=1（arXiv 默认非独占分发，非 CC，商业未授权）, mechanism_repro=1（四个部件只复现了轨迹规划）, official_code=2（MIT 全仓库开源，缺预训练权重）, self_drawn_diagrams=2（fig1/fig2/fig3 自绘）, commercial_bundle=0（许可证未授权商业打包）。",
+  "paper_dir": "examples/sparse-to-complete",
+  "paper_uid": "2026-siggraph-sparse-to-complete-3b2c7f35",
+  "pricing": {
+    "creem": null,
+    "gumroad": null
+  },
+  "runs": [
+    {
+      "artifact_hash": "sha256:8555b1bb4907c02790db46ce02479f8ab132e56041ad99f09a627ef71cfd821d",
+      "cost": {
+        "cost_usd": 0,
+        "model": "none",
+        "recorded_at": "2026-12-06T07:19:42+00:00",
+        "tokens_in": 0,
+        "tokens_out": 0
+      },
+      "created_at": "2026-12-06T07:19:42+00:00",
+      "duration_ms": 1962,
+      "exit_code": 0,
+      "idempotency_key": "sha256:c83f68b2c6cb6c1dde1435ff4e5a33334cb6339d0b30a70ecfabc147797bc33a",
+      "run_id": "20261206T071942Z-2026-siggraph-sparse-to-complete-3b2c7f35-c83f68b2",
+      "status": "ok",
+      "tool_name": "paper.verify",
+      "tool_version": "1.0"
+    }
+  ],
+  "schema_version": "1.0",
+  "score": 8.0,
+  "score_json": {
+    "commercial_bundle": 0,
+    "first_hand_source": 2,
+    "license_clarity": 1,
+    "mechanism_repro": 1,
+    "official_code": 2,
+    "self_drawn_diagrams": 2
+  },
+  "slug": "sparse-to-complete",
+  "source_stage": "proceedings",
+  "status": "verified",
+  "title": "Sparse-to-Complete: From Sparse Image Captures to Complete 3D Scenes",
+  "venue": "siggraph",
+  "year": "2026"
+}

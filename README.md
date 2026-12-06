@@ -68,13 +68,13 @@ python -m dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-d
 
 # 4) 生成知识库站点并验收
 python -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
-python -m dshpaper site verify --site-root site    # 35 项
+python -m dshpaper site verify --site-root site    # 项数随论文数增长
 
 # 5) 离线单元测试
-python -m unittest discover -s tests -v            # 25 项
+python -m unittest discover -s tests -v            # 38 项
 ```
 
-预期结果：`check` 全绿、`verify` 四门禁通过、`report` 显示 1 篇 / 2 证据 / 5 门禁记录 / 4 指标、`site verify` 35/35、测试 25/25。
+预期结果：`check` 全绿、`verify` 四门禁通过、`report` 显示 2 篇 / 6 证据 / 10 门禁记录 / 7 指标、`site verify` 全绿、测试 38/38。
 
 ## 3. 命令一览
 
@@ -88,7 +88,7 @@ python -m unittest discover -s tests -v            # 25 项
 | `dshpaper rubric --topic DIR` | 同一套 rubric 的机器可读视图（JSON） | 否 |
 | `dshpaper agent run --topic DIR` | 本地模型补写草稿 + 预测合并后门禁 | 否（走本机 Ollama） |
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
-| `dshpaper verify --manifest M` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
+| `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper flywheel uid/capture/register/report` | 主键、证据快照、写库、链路查询 | `capture` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
 
@@ -127,16 +127,44 @@ dshpaper agent run --topic examples/nerf-slam --model qwen3:14b
 **为什么门禁不放宽**：`new` 生成的骨架故意过不了 `check`（脚本 `SystemExit`、
 测试 `self.fail`）。一个能自己变绿的脚手架，等于给空壳文章发了合格证。
 
+### 判据里不许出现某篇论文的常数
+
+第一个版本把 `rendering` 判据写成「正文必须含 `1080p`、`30 FPS`、`RTX 2080`」——
+这三个字符串是第 1 篇（3D Gaussian Splatting）的事实。第 2 篇一进来，脚手架就提示
+「去补 RTX 2080」，而那是**逼模型编造**，恰好是这套系统存在的目的的反面。
+
+所以规则引擎现在有两条「从论文自己取值」的类型：
+
+| 规则类型 | 写法 | 语义 |
+|---|---|---|
+| `meta_echo` | `{"type":"meta_echo","meta_key":"hardware"}` | 读 `paper.md` frontmatter 的 `hardware`，要求其值出现在**正文**里 |
+| `code_status` | `{"type":"code_status","file":"paper.md"}` | 读 `official_code`：有仓库就必须点明可获取，没仓库就必须写「无官方代码」 |
+
+两个细节是必须的：
+
+- **frontmatter 先剥掉再匹配**。否则 `hardware: "RTX 2080"` 自己就满足了自己。
+- **占位符不算事实**。`【待核实：硬件型号】` 一律判定失败，防止 agent 把占位符搬进正文充数。
+
+判据只约束**结构**（你必须声明并复述），事实仍归论文。
+
 ## 5. 四道门禁
 
 `dshpaper verify` 依次判定，任何一道不过即 `status=blocked`、退出码 4：
 
 | 门禁 | 规则 ID | 判据 |
 |---|---|---|
-| `gate_1_fact_provenance` | `SOURCE_STAGE_AND_EVIDENCE_HASH` | 证据快照存在、SHA-256 与 manifest 一致、`source_stage` 合法、DOI 形状合法、域名在白名单、`paper.md` 的 `artifact_hash` 与磁盘一致 |
+| `gate_1_fact_provenance` | `SOURCE_STAGE_AND_EVIDENCE_HASH` | 证据快照存在、SHA-256 与 manifest 一致、`source_stage` 合法、DOI 形状合法、证据域名在可信注册表内、`paper.md` 的 `artifact_hash` 与磁盘一致 |
 | `gate_2_spdx_license` | `PUBLICATION_ASSET_SPDX` / `EVIDENCE_PAGE_NOASSERTION` | SPDX 表达式解析；命中 NC 家族 → `commercial_allowed=false`（阻断商业打包，不阻断免费科普）；`NCSA` 不会被 `"NC" in str` 误杀 |
 | `gate_3_zero_dep_ast` | `ZERO_DEP_IMPORT_WHITELIST` | `ast` 解析 `repro_minimal.py`，拦截第三方 import、`__import__`、`eval`、`exec`、`import *` |
 | `gate_4_visual_determinism` | `VISUAL_DUAL_RUN_AND_STD` | 同一脚本跑两次：SVG 哈希必须一致，PPM 逐像素必须一致，灰度标准差 > 5.0（防纯色糊弄） |
+
+两道门禁各自有一个「写死就错」的开关：
+
+- **证据域名**走 `TRUSTED_EVIDENCE_DOMAINS` 注册表（出版商 / 预印本 / 索引 / 代码托管，
+  加 `*.github.io` 项目页）。之前写死成第 1 篇的两个域名，第 2 篇一加项目页和官方仓库就误报。
+- **发布目标** `--target free|commercial`，默认 `free`。之前把资产许可写死成
+  「按商业打包判」，导致**任何非商用许可的论文永远过不了**。现在非商用许可会得到
+  `publishable=true, commercial_allowed=false` ——可以免费发，不能卖。
 
 设计取舍写在 [`docs/gates.md`](docs/gates.md)：为什么用 PPM 而不是 PNG（标准库可解析）、为什么双跑而不是单跑、为什么拒绝"通过时追加 INFO 到 reasons"（会让 `passed = not reasons` 翻假）。
 
@@ -218,7 +246,7 @@ dsh-paper/
 `dshpaper/site/` 或 `examples/` 的 push 都会触发：
 
 ```
-push → 探测 Pages 是否启用 → configure-pages → build + verify（35 项，不过就中断）
+push → 探测 Pages 是否启用 → configure-pages → build + verify（不过就中断）
      → upload-pages-artifact → deploy-pages
 ```
 

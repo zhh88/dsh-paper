@@ -12,10 +12,20 @@ Rule types (all evaluated against one topic directory):
     exists         {"path": "paper.md"}
     contains_all   {"file": "paper.md", "values": ["..."]}
     contains_any   {"files": ["a.md","b.md"], "values": ["..."]}
+    meta_echo      {"meta_key": "hardware", "file": "paper.md"}
+    code_status    {"file": "paper.md"}
     regex          {"file": "paper.md", "pattern": "^discipline:\\s*(\\S+)"}
     stdlib_imports {"file": "repro_minimal.py", "allow": [...]}
     run_script     {"file": "repro_minimal.py", "timeout": 120}
     unittest       {"dir": "tests", "timeout": 120}
+
+`meta_echo` and `code_status` exist so that no rule hardcodes a fact from one
+particular paper. A rubric that requires the literal string "RTX 2080" only
+passes papers that were benchmarked on an RTX 2080; the second paper to use the
+same discipline then has to fabricate a fact to go green. These two types instead
+read the value the paper declares in its own frontmatter and demand it be echoed
+**in the body** (frontmatter itself is stripped before matching, otherwise the
+declaration would satisfy its own check).
 
 Adding a discipline means editing JSON, not Python.
 """
@@ -94,6 +104,74 @@ def _read(topic: Path, rel: str) -> str:
     return f.read_text(encoding="utf-8", errors="ignore")
 
 
+FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.S)
+
+
+def _frontmatter(topic: Path) -> str:
+    m = FRONTMATTER_RE.match(_read(topic, "paper.md"))
+    return m.group(1) if m else ""
+
+
+def _body(topic: Path, rel: str = "paper.md") -> str:
+    """Text with the frontmatter removed.
+
+    Matching against the raw file would let `hardware: "RTX 2080"` satisfy a rule
+    that demands RTX 2080 appear in the article — the declaration would check
+    itself. Every meta_echo/code_status read goes through here.
+    """
+    return FRONTMATTER_RE.sub("", _read(topic, rel), count=1)
+
+
+def _meta_value(topic: Path, key: str) -> str | None:
+    m = re.search(rf"^{re.escape(key)}:[ \t]*(.*)$", _frontmatter(topic), re.M)
+    if not m:
+        return None
+    return m.group(1).strip()
+
+
+def _meta_list(topic: Path, key: str) -> list[str] | None:
+    raw = _meta_value(topic, key)
+    if raw is None:
+        return None
+    raw = raw.strip()
+    if raw.startswith("["):
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            parsed = [x.strip().strip("\"'") for x in raw.strip("[]").split(",")]
+        return [str(x) for x in parsed if str(x).strip()]
+    return [raw.strip("\"'")] if raw.strip("\"'") else []
+
+
+#: values that mean "this paper ships no official code" (frontmatter side)
+_NO_CODE_MARKERS = ("", "无", "没有", "none", "None", "NOASSERTION", "n/a")
+
+#: a value that is still a placeholder must never satisfy a rule that demands a fact
+PLACEHOLDER_MARKERS = ("待核实", "待填", "TODO", "TBD", "【")
+
+
+def is_placeholder(value: str) -> bool:
+    return any(mark in value for mark in PLACEHOLDER_MARKERS)
+
+
+#: phrasings that count as declaring "no official code" in prose.
+#: These are synonyms for one fact, not constants borrowed from a specific paper.
+_NO_CODE_PHRASES = ("无官方代码", "没有官方代码", "无官方开源代码", "没有官方开源代码",
+                    "没有官方开源代码仓库", "无官方开源代码仓库", "无官方实现")
+
+
+def _declares_code(raw: str | None) -> bool | None:
+    """None = not declared, True = has a repo, False = explicitly no repo."""
+    if raw is None:
+        return None
+    val = raw.strip().strip("\"'").strip()
+    if not val or val.startswith("【待核实"):
+        return None
+    if val.startswith("无") or val in _NO_CODE_MARKERS:
+        return False
+    return True
+
+
 def detect_discipline(topic: Path, rubric: dict) -> tuple[str, str]:
     """Return (canonical, raw). Unknown values fall back to the default type."""
     m = re.search(r"^discipline:\s*(\S+)", _read(topic, "paper.md"), re.M)
@@ -166,6 +244,35 @@ def _eval_rule(rule: dict, topic: Path) -> Result:
     if kind == "regex":
         ok = re.search(rule["pattern"], _read(topic, rule["file"]), re.M) is not None
         return Result(ok, rule.get("message", f"{rule['file']} 匹配 {rule['pattern']}"), rid, hint)
+
+    if kind == "meta_echo":
+        key = rule["meta_key"]
+        declared = [v for v in (_meta_list(topic, key) or []) if not is_placeholder(v)]
+        if not declared:
+            return Result(False, rule.get("message", f"声明 {key}"), rid,
+                          hint or f"在 paper.md 前置元信息写 {key}:，值取自论文原文（占位符不算）")
+        body = _body(topic, rule.get("file", "paper.md"))
+        missing = [v for v in declared if v not in body]
+        ok = not missing
+        base = rule.get("message") or f"正文复述 {key}"
+        detail = f"（声明了但正文没写：{'、'.join(missing[:3])}）" if missing else f"（{declared[0]}）"
+        return Result(ok, f"{base}{detail}", rid,
+                      hint or (f"把 {key} 声明的值写进正文：{', '.join(missing)}" if missing else ""))
+
+    if kind == "code_status":
+        declared = _declares_code(_meta_value(topic, "official_code"))
+        if declared is None:
+            return Result(False, rule.get("message", "声明是否有官方代码"), rid,
+                          hint or "在 paper.md 前置元信息写 official_code:；没有就写「无」并注明核实日期")
+        body = _body(topic, rule.get("file", "paper.md"))
+        says_none = any(ph in body for ph in _NO_CODE_PHRASES)
+        if declared:
+            ok = not says_none and "官方代码" in body
+            why = "" if ok else "论文有官方代码：正文不能声称没有，且须点明可获取"
+        else:
+            ok = says_none
+            why = "" if ok else "论文无官方代码时，正文必须写明，不能含糊"
+        return Result(ok, rule.get("message", "官方代码事实已声明"), rid, hint or why)
 
     if kind == "stdlib_imports":
         src = _read(topic, rule["file"])
