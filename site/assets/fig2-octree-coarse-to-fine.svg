@@ -1,0 +1,50 @@
+<svg viewBox="0 0 680 330" width="100%" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>八叉树粗到细顶点生成</title>
+<desc>从单个占用根节点开始，只有被占用的父节点才分裂成八个子节点，逐层细化到 D 层，取最细层占用格子中心作为顶点。</desc>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="40" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="500" fill="#2C2C2A">图 2 · 八叉树粗到细：形状先定，细节后补</text>
+
+<rect x="40" y="54" width="600" height="230" rx="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+
+<text x="62" y="80" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#0C447C">𝐎₀</text>
+<rect x="86" y="66" width="28" height="28" rx="4" fill="#378ADD" stroke="#042C53" stroke-width="0.5"/>
+<text x="100" y="85" font-family="system-ui,sans-serif" font-size="11" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="100" y="112" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle">根节点占用</text>
+<path d="M120 80 L172 80" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar)"/>
+
+<text x="182" y="80" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#0C447C">𝐎₁</text>
+<rect x="206" y="62" width="96" height="96" rx="4" fill="none" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="210" y="66" width="28" height="28" rx="3" fill="#85B7EB" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="238" y="66" width="28" height="28" rx="3" fill="#85B7EB" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="210" y="94" width="28" height="28" rx="3" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="238" y="94" width="28" height="28" rx="3" fill="#85B7EB" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="266" y="66" width="28" height="28" rx="3" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="266" y="94" width="28" height="28" rx="3" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+<text x="254" y="180" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle">8 个子节点中 3 个占用</text>
+<path d="M310 110 L362 110" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar)"/>
+
+<text x="372" y="80" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#0C447C">𝐎₂</text>
+<rect x="396" y="62" width="96" height="96" rx="4" fill="none" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="400" y="66" width="20" height="20" rx="3" fill="#378ADD" stroke="#042C53" stroke-width="0.5"/>
+<rect x="420" y="66" width="20" height="20" rx="3" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="400" y="86" width="20" height="20" rx="3" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+<rect x="420" y="86" width="20" height="20" rx="3" fill="#378ADD" stroke="#042C53" stroke-width="0.5"/>
+<rect x="440" y="86" width="20" height="20" rx="3" fill="#378ADD" stroke="#042C53" stroke-width="0.5"/>
+<text x="444" y="180" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle">只细分占用节点</text>
+<path d="M500 110 L552 110" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar)"/>
+
+<text x="562" y="80" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#0C447C">𝐎_D</text>
+<rect x="586" y="62" width="40" height="40" rx="4" fill="none" stroke="#185FA5" stroke-width="0.5"/>
+<circle cx="596" cy="72" r="3" fill="#042C53"/>
+<circle cx="606" cy="82" r="3" fill="#042C53"/>
+<circle cx="616" cy="92" r="3" fill="#042C53"/>
+<text x="606" y="127" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle">格心 = 顶点</text>
+
+<text x="62" y="222" font-family="system-ui,sans-serif" font-size="12" fill="#0C447C">分解式：p(𝒱|𝒞) = ∏d=1..D p(𝐎_d | 𝐎_{d−1}, 𝒞)</text>
+<text x="62" y="248" font-family="system-ui,sans-serif" font-size="12" fill="#0C447C">D = 9 → 坐标量化到 [0, 511]；8 个占用值作为一个 token 送 DiT</text>
+<text x="62" y="272" font-family="system-ui,sans-serif" font-size="12" fill="#185FA5">复杂区域自动细分多给顶点，平坦区域少给——自适应分辨率</text>
+</svg>

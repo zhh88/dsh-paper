@@ -1,0 +1,89 @@
+# 本地 Ollama 断网 overlay（2026-12-06 实测）
+#
+# 用法（在 dsh-paper 根目录）：
+#   export OLLAMA_API_KEY=ollama
+#   node --import tsx/esm <dsh>/apps/cli/src/bin.ts \
+#     --profile headless --patch ./agent/local-ollama.patch.yml \
+#     --permission-mode read-only --approval-policy never "<任务>"
+#
+# 目标：禁用一切云端 provider，只走 127.0.0.1:11434，物理断网可跑。
+
+# ---- 1. 彻底切断云端 ----
+- id: deepseek-account
+  disabled: true
+
+- id: llm-deepseek
+  disabled: true
+
+- id: llm-deepseek-account
+  disabled: true
+
+# ---- 2. 注册本地 Ollama（OpenAI 兼容协议）----
+- id: llm-pi-ai
+  config:
+    providers:
+      ollama-local:
+        displayName: Local Ollama
+        # Ollama 无需真 key，但 pi-ai 的 OpenAI 兼容实现强制要求占位凭据
+        apiKeyEnv: OLLAMA_API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:11434/v1
+        # 新会话默认关思考；需要深推理时在模型菜单切 high
+        reasoning: off
+        models:
+          - id: qwen3:14b
+            name: Qwen3 14B Local
+            # 手工声明的模型必须自己带协议，否则路由级 compat 无归属
+            api: openai-completions
+            compat:
+              # qwen3 在 Ollama 里不认 developer 角色，也不认 max_completion_tokens
+              supportsDeveloperRole: false
+              maxTokensField: max_tokens
+            # 必须显式写，pi-ai 默认 contextWindow=1,000,000 / maxTokens=128,000。
+            # 实测：dsh 的系统提示+工具定义约 15.5k tokens，pi-ai 还会再扣
+            # CONTEXT_SAFETY_TOKENS=4096；配 16384 会让输出空间变负、被 clamp 到 1。
+            # 32768 与 Ollama 实际 num_ctx 一致，实测可正常完成。
+            contextWindow: 32768
+            maxTokens: 4096
+            input: [text]
+            # 实测：qwen3 在 Ollama 的 OpenAI 端点默认开思考，content 会为空、
+            # 只消耗 reasoning token。只有显式发 reasoning_effort="none" 才会关。
+            reasoningEfforts:
+              # off 必须显式发 "none"，否则 qwen3 继续思考且 content 为空
+              off: none
+              high: high
+
+# ---- 3. 默认模型指向本地 ----
+- id: agent-default-model
+  config:
+    provider: ollama-local
+    model: qwen3:14b
+
+# ---- 4. 启动即创建的 agent 也指向本地 ----
+# 注意：dsh 在自身仓库目录执行时 process.cwd() 不是本仓库，
+# 因此 workspace 与 agent cwd 都显式钉死到 dsh-paper。
+- id: fs-sandbox
+  config:
+    cwd: 'E:/zh/apps/dsh/dsh-paper'
+
+- id: sandbox-policy
+  inject: [headlessStartup]
+  config:
+    mode: workspace-write
+    workspaceRoot: 'E:/zh/apps/dsh/dsh-paper'
+    additionalWritableRoots: !!js ctx.headlessStartup.additionalWritableRoots
+
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        provider: ollama-local
+        model: qwen3:14b
+        cwd: 'E:/zh/apps/dsh/dsh-paper'
+
+# ---- 5. 会话落在项目内，便于取证 ----
+- id: session-persistence-jsonl
+  config:
+    # 用绝对路径：相对路径会按 dsh 进程的 cwd 解析，落到 dsh 仓库里
+    root: 'E:/zh/apps/dsh/dsh-paper/agent/state/sessions'
+    compression: none

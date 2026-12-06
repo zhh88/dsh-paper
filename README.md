@@ -1,2 +1,219 @@
 # dsh-paper
-aiagent-paper
+
+**一条把顶级期刊论文变成可验证数字化资产的本地流水线。**
+
+零第三方依赖 · 零云端 API 账单 · 断网可跑 · 每条结论必须过确定性门禁。
+
+```
+论文（arXiv / SIGGRAPH / RSS / ICRA）
+        │  radar 抓取 · 人工选题
+        ▼
+   四段长文 + 零依赖最小复现 + 复现仓库 + 分发物料
+        │  四道门禁：证据哈希 / SPDX / AST 零依赖 / 视觉双跑
+        ▼
+   paper_uid 贯穿：manifest → 证据快照 → 门禁报告 → SQLite 飞轮 → 站点 meta
+        │
+        ▼
+   知识库站点 / 复现仓库 / 四平台分发 → metrics 回流
+```
+
+它不是一个"用 AI 写文章"的工具。它是一个**验收系统**：模型可以生成草稿，
+但没有任何一段文字能自证为真——真相只能来自可复算的哈希、AST 检查和双跑一致的像素。
+
+---
+
+## 1. 它解决什么问题
+
+生产一篇技术长文，真正贵的不是写字，是**事后被证明写错了**。
+
+| 常见失败 | dsh-paper 的应对 |
+|---|---|
+| 引用了一篇不存在的论文 / 记错 DOI | 证据必须落盘快照 + SHA-256，manifest 里对不上就直接 block |
+| 把 `fTetWild`（C++）写成 `pytetwild`（Python 包） | 发布前检查清单 + 结构验收脚本强制核对 |
+| "复现"其实是 `pip install` 了官方仓库 | 门禁扫描 AST，只许标准库 import，第三方一律拦下 |
+| 图是模型"画"的，两次跑不一样 | 视觉门禁双跑比对 SVG 哈希 + PPM 像素一致性 + 灰度方差 |
+| 用了 NC 许可的代码却在卖钱 | SPDX 解析器把非商业许可标成 `commercial_allowed=false` |
+| 文章发出去就断了，不知道哪篇有效 | `paper_uid` 把阅读、下载、订单写回同一张表 |
+
+一句话：**模型负责产出，代码负责否决。**
+
+## 2. 30 秒上手
+
+```bash
+git clone git@github.com:zhh88/dsh-paper.git
+cd dsh-paper
+python -m dshpaper --help
+```
+
+只要 Python 3.9+，没有任何 `pip install`。
+
+```bash
+# 1) 结构验收：三个内置样例，纯离线
+python -m dshpaper check --topic examples/vio-fusion            # 23 项
+python -m dshpaper check --topic examples/gaussian-splatting    # 24 项
+python -m dshpaper check --topic examples/nexus-mesh-diffusion  # 26 项
+
+# 2) 四道门禁 + 写入飞轮
+python -m dshpaper verify \
+  --manifest examples/nexus-mesh-diffusion/paper-manifest.json \
+  --evidence-dir agent/state/evidence/2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54 \
+  --artifacts-dir agent/state/artifacts/2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54 \
+  --gate-report agent/state/gate_results/2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54.json \
+  --register
+
+# 3) 查这条论文的完整链路
+python -m dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
+
+# 4) 生成知识库站点并验收
+python -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
+python -m dshpaper site verify --site-root site    # 34 项
+
+# 5) 离线单元测试
+python -m unittest discover -s tests -v            # 25 项
+```
+
+预期结果：`check` 全绿、`verify` 四门禁通过、`report` 显示 1 篇 / 2 证据 / 5 门禁记录 / 4 指标、`site verify` 34/34、测试 25/25。
+
+## 3. 命令一览
+
+| 命令 | 作用 | 需要联网 |
+|---|---|---|
+| `dshpaper init [--db P] [--describe]` | 建 `data/flywheel.db` 六张表 | 否 |
+| `dshpaper radar` | arXiv RSS / API / HF Daily Papers → `inbox/` | **是** |
+| `dshpaper watch` | 无 RSS 页面的 ETag + 正文哈希变更监测 | **是** |
+| `dshpaper check --topic DIR` | 单话题结构验收（四段 / 纪律 / 零依赖 / badge / 分发） | 否 |
+| `dshpaper verify --manifest M` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
+| `dshpaper flywheel uid/capture/register/report` | 主键、证据快照、写库、链路查询 | `capture` 需联网 |
+| `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
+
+每个子命令也能独立运行，参数定义只有一份：
+
+```bash
+python -m dshpaper.verify --help
+python -m dshpaper.radar --help
+```
+
+## 4. 四道门禁
+
+`dshpaper verify` 依次判定，任何一道不过即 `status=blocked`、退出码 4：
+
+| 门禁 | 规则 ID | 判据 |
+|---|---|---|
+| `gate_1_fact_provenance` | `SOURCE_STAGE_AND_EVIDENCE_HASH` | 证据快照存在、SHA-256 与 manifest 一致、`source_stage` 合法、DOI 形状合法、域名在白名单、`paper.md` 的 `artifact_hash` 与磁盘一致 |
+| `gate_2_spdx_license` | `PUBLICATION_ASSET_SPDX` / `EVIDENCE_PAGE_NOASSERTION` | SPDX 表达式解析；命中 NC 家族 → `commercial_allowed=false`（阻断商业打包，不阻断免费科普）；`NCSA` 不会被 `"NC" in str` 误杀 |
+| `gate_3_zero_dep_ast` | `ZERO_DEP_IMPORT_WHITELIST` | `ast` 解析 `repro_minimal.py`，拦截第三方 import、`__import__`、`eval`、`exec`、`import *` |
+| `gate_4_visual_determinism` | `VISUAL_DUAL_RUN_AND_STD` | 同一脚本跑两次：SVG 哈希必须一致，PPM 逐像素必须一致，灰度标准差 > 5.0（防纯色糊弄） |
+
+设计取舍写在 [`docs/gates.md`](docs/gates.md)：为什么用 PPM 而不是 PNG（标准库可解析）、为什么双跑而不是单跑、为什么拒绝"通过时追加 INFO 到 reasons"（会让 `passed = not reasons` 翻假）。
+
+## 5. paper_uid：每篇论文一个主键
+
+```
+2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
+└─┬─┘ └──┬───┘ └──────────┬──────────┘ └────┬───┘
+ year   venue            slug          sha256(year,venue,slug,title,doi,arxiv)[:8]
+```
+
+它同时出现在六处，任何一处对不上都能被查出：
+
+```
+examples/<topic>/paper-manifest.json       paper_uid 字段
+examples/<topic>/paper.md                  frontmatter
+site/public/papers/<slug>/index.html       <meta name="paper_uid">
+agent/state/evidence/<paper_uid>/          证据快照目录
+agent/state/gate_results/<paper_uid>.json  门禁报告
+data/flywheel.db                           papers / evidence / runs / gates_log / metrics / costs
+```
+
+`register` 是幂等的：同一 `paper_uid` 重复注册不会产生重复证据行，`metrics` 按 `(period, paper_uid, platform)` 覆盖更新。
+
+## 6. 本地 4090 智能体（可选增强）
+
+流水线本身不需要模型。接上本地模型后，`dsh` 只做**受控编排与草稿生成**，
+事实仍由门禁裁决，外部发布永远是人工闸门。
+
+已验证形态（2026-12，RTX 4090 24GB）：
+
+```bash
+ollama pull qwen3:14b        # 20.9GB 的 32b 实测 2.18 tok/s，不适合作 agent 主力
+cd E:/zh/apps/dsh/deepseek-harness
+pnpm install && pnpm build
+pnpm dsh --profile headless \
+  --patch "E:/zh/apps/dsh/dsh-paper/agent/local-ollama.patch.yml" \
+  "读 inbox/ ，列出今天值得拆解的 3 篇论文，给出理由与风险"
+```
+
+`agent/local-ollama.patch.yml` 干三件事：关掉全部云端 provider、把 OpenAI 兼容路由指向
+`http://127.0.0.1:11434/v1`、把沙箱 cwd 与 session 落盘钉死在仓库内。
+踩过的坑（`clampMaxTokensToContext` 兜底成 1、`/no_think` 无效必须 `reasoning_effort:none`、
+`compat` 必须下沉到模型级）逐条记录在 [`docs/agent-local-4090.md`](docs/agent-local-4090.md)。
+
+## 7. 目录结构
+
+```
+dsh-paper/
+├── dshpaper/                 可执行产品本体（纯标准库）
+│   ├── contract.py           Tool Contract v1：canonical JSON / 双哈希 / 幂等键
+│   ├── gates.py              四道确定性门禁
+│   ├── schema.py             SQLite 六张表
+│   ├── flywheel.py           paper_uid 生成、证据抓取、注册、报告
+│   ├── verify.py             单篇跑门禁并回写
+│   ├── check.py              单话题结构验收
+│   ├── radar.py              arXiv / HF 情报雷达
+│   ├── watch.py              无 RSS 页面变更监测
+│   ├── cli.py                统一入口
+│   └── site/                 静态站点：build / verify / import / dark-svg
+├── examples/                 三个可运行样例（配准 / 渲染 / 生成）
+│   ├── vio-fusion/           配准类：逆变换真值 + 残差噪声分离
+│   ├── gaussian-splatting/   渲染类：指标 + 硬件前提
+│   └── nexus-mesh-diffusion/ 生成类：无官方代码的机制复现
+├── site/                     content（Markdown 主权）+ assets + public（构建产物）
+├── docs/                     架构、契约、门禁、飞轮、数据源、分发、Agent
+├── templates/                顶刊拆解长文模板
+├── inbox/                    情报收件箱（radar 自动写入）
+├── config/                   watch_pages.json / paper-feeds.opml
+├── agent/                    本地模型 patch + 运行态目录
+├── data/flywheel.db          SQLite 单文件飞轮
+└── tests/                    25 项离线测试 + 夹具
+```
+
+## 8. 设计原则（不可妥协）
+
+1. **零依赖最小复现是基石。** 每篇论文先有一份纯标准库可跑实现，再谈依赖库和 C++/引擎移植。
+2. **算法残差与控制点噪声必须分开写。** 没声明噪声水平的"<5cm 残差"是可疑结论，禁止发布。
+3. **包名、版本、论文元数据发布前逐一核实。** `fTetWild` 与 `pytetwild` 是两个东西，写进检查清单。
+4. **complete = 测试通过 + 端到端实跑。** 代码写完不算完，要在干净环境从零跑通并留存输出。
+5. **模型不能自证。** 任何"通过"必须能追溯到一个哈希、一次 AST 解析或一次双跑比对。
+6. **先本地 Markdown，后多平台。** 平台只做派生，不做首稿。
+
+## 9. 边界与诚实声明
+
+- **样例论文的正文是结构演示**，元数据（DOI / arXiv / 许可）已按一手源核实，但复现是**机制复现**，不是论文训练模型的复刻。`examples/nexus-mesh-diffusion` 明确标注"无官方代码"。
+- **图片全部自绘**（`examples/*/assets/*.svg`），不复制论文原图。
+- **未完成的验证**：物理拔网线测试、门禁失败自动回灌修复闭环、GitHub Pages / Actions 云端部署、Gumroad / Creem / Google Play 的实际收款链路，均只有方案没有实跑证据。
+- **Windows 沙箱是部分强制**，不能承担"物理气隙"的安全承诺；气隙要靠断网 + 本地模型 + 人工闸门，不能只靠 deny 列表。
+- 平台费率、免费额度这类**规则类事实**标注了核实日期（2026-12），过期必须重查。
+
+## 10. 文档
+
+| 文档 | 内容 |
+|---|---|
+| [`docs/README.md`](docs/README.md) | 文档索引与阅读顺序 |
+| [`docs/architecture.md`](docs/architecture.md) | 分层架构、数据流、与 DeepSeek Harness 的接通点 |
+| [`docs/quickstart.md`](docs/quickstart.md) | 从零到一篇过门禁的论文 |
+| [`docs/contract.md`](docs/contract.md) | Tool Contract v1 字段与校验规则 |
+| [`docs/gates.md`](docs/gates.md) | 四道门禁的判据、取舍与反例 |
+| [`docs/flywheel.md`](docs/flywheel.md) | paper_uid 规则与六张表 |
+| [`docs/sources.md`](docs/sources.md) | 论文数据源、额度、发布日核实 |
+| [`docs/reproduction.md`](docs/reproduction.md) | 复现仓库规范 |
+| [`docs/distribution.md`](docs/distribution.md) | 一鱼多吃分发 SOP |
+| [`docs/toolchain.md`](docs/toolchain.md) | 工具链与许可边界 |
+| [`docs/agent-local-4090.md`](docs/agent-local-4090.md) | 本地 4090 实测结论 |
+| [`docs/agent-dsh-integration.md`](docs/agent-dsh-integration.md) | dsh 源码级接通评估 |
+| [`docs/agent-plan.md`](docs/agent-plan.md) | Agent 接入 P0–P4 清单 |
+| [`docs/checklists/pre-publish.md`](docs/checklists/pre-publish.md) | 发布前零错误清单 |
+
+## License
+
+MIT（见 [LICENSE](LICENSE)）。样例论文与第三方素材的许可各自独立，
+商业打包前必须过 `gate_2_spdx_license`。

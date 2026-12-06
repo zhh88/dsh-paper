@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>arXiv.org: fixture</title>
+    <link>https://arxiv.org/list/cs.RO/recent</link>
+    <description>Offline fixture for paper_radar tests</description>
+    <item>
+      <title>Embodied SLAM with Gaussian Splatting</title>
+      <link>https://arxiv.org/abs/2612.01001v1</link>
+      <description>Announce Type: new
+Abstract: We present a Gaussian splatting SLAM system for embodied agents.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.01001v1</guid>
+      <pubDate>Fri, 05 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Robust Planar Maps for 3D Vectorization</title>
+      <link>https://arxiv.org/abs/2612.01002v2</link>
+      <description>Announce Type: replace
+Abstract: A geometry-agnostic method for converting 3D scenes to vector art.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.01002v2</guid>
+      <pubDate>Fri, 05 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Survey of Ancient Coin Classification</title>
+      <link>https://arxiv.org/abs/2612.01003v1</link>
+      <description>Announce Type: new
+Abstract: No relevance to graphics or robotics.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.01003v1</guid>
+      <pubDate>Fri, 05 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Embodied SLAM with Gaussian Splatting (revised)</title>
+      <link>https://arxiv.org/abs/2612.01001v2</link>
+      <description>Announce Type: replace
+Abstract: Revised version with extended experiments on RTK ground truth.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.01001v2</guid>
+      <pubDate>Fri, 05 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

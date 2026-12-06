@@ -1,0 +1,16 @@
+{
+  "pages": [
+    {
+      "name": "SIGGRAPH 2026 changelog (Ke-Sen Huang)",
+      "url": "https://kesen.realtimerendering.com/sig2026-changelog.html"
+    },
+    {
+      "name": "SIGGRAPH Asia 2026 changelog (Ke-Sen Huang)",
+      "url": "https://kesen.realtimerendering.com/siga2026-Changelog.htm"
+    },
+    {
+      "name": "ACM SIGGRAPH blog",
+      "url": "https://blog.siggraph.org/feed/"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+"""Allow ``python -m dshpaper`` to behave exactly like the ``dshpaper`` script."""
+from __future__ import annotations
+
+from .cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

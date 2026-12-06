@@ -1,0 +1,14 @@
+# Normalize line endings: the pipeline must hash identically on every OS.
+* text=auto eol=lf
+
+# Files whose bytes are hashed by the gates: never touch them.
+*.ppm binary
+*.bin binary
+*.db binary
+*.svg text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+
+# Keep generated records diffable
+*.jsonl text eol=lf

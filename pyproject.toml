@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dsh-paper"
+version = "1.0.0"
+description = "Local-first, offline-capable pipeline that turns top-tier papers into verifiable digital assets"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Hui Zhao", email = "huij51555@gmail.com" }]
+keywords = [
+    "paper-reproduction",
+    "provenance",
+    "deterministic-gates",
+    "offline-first",
+    "static-site",
+    "sqlite",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# There are intentionally no runtime dependencies. This extra is empty by design:
+# the pipeline must keep working on a machine with no network and no PyPI.
+dev = []
+
+[project.scripts]
+dshpaper = "dshpaper.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/zhh88/dsh-paper"
+Source = "https://github.com/zhh88/dsh-paper"
+Issues = "https://github.com/zhh88/dsh-paper/issues"
+Changelog = "https://github.com/zhh88/dsh-paper/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+packages = ["dshpaper", "dshpaper.site"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+# The site generator, examples and docs live in the repository, not in the wheel.
+# dshpaper itself ships code only.
+dshpaper = ["py.typed"]

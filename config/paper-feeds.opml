@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>顶刊一手源 - Fluent Reader 导入包</title>
+    <dateCreated>Sat, 05 Dec 2026 21:15:00 +0800</dateCreated>
+    <ownerName>dsh-paper</ownerName>
+  </head>
+  <body>
+    <outline text="arXiv · 图形学与物理引擎">
+      <outline type="rss" text="arXiv cs.GR 计算机图形学" title="arXiv cs.GR" xmlUrl="https://rss.arxiv.org/rss/cs.GR" htmlUrl="https://arxiv.org/list/cs.GR/recent"/>
+    </outline>
+    <outline text="arXiv · 具身智能与 Physical AI">
+      <outline type="rss" text="arXiv cs.RO 机器人学" title="arXiv cs.RO" xmlUrl="https://rss.arxiv.org/rss/cs.RO" htmlUrl="https://arxiv.org/list/cs.RO/recent"/>
+      <outline type="rss" text="arXiv cs.AI 人工智能" title="arXiv cs.AI" xmlUrl="https://rss.arxiv.org/rss/cs.AI" htmlUrl="https://arxiv.org/list/cs.AI/recent"/>
+      <outline type="rss" text="arXiv cs.MA 多智能体" title="arXiv cs.MA" xmlUrl="https://rss.arxiv.org/rss/cs.MA" htmlUrl="https://arxiv.org/list/cs.MA/recent"/>
+    </outline>
+    <outline text="arXiv · SLAM 与多源融合">
+      <outline type="rss" text="arXiv cs.CV 计算机视觉" title="arXiv cs.CV" xmlUrl="https://rss.arxiv.org/rss/cs.CV" htmlUrl="https://arxiv.org/list/cs.CV/recent"/>
+      <outline type="rss" text="arXiv eess.SY 系统与控制" title="arXiv eess.SY" xmlUrl="https://rss.arxiv.org/rss/eess.SY" htmlUrl="https://arxiv.org/list/eess.SY/recent"/>
+    </outline>
+    <outline text="会议官方发布">
+      <outline type="rss" text="ACM SIGGRAPH 官方博客" title="SIGGRAPH Blog" xmlUrl="https://blog.siggraph.org/feed/" htmlUrl="https://blog.siggraph.org/"/>
+    </outline>
+  </body>
+</opml>

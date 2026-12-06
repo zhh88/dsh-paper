@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated site output (rebuild with: make site)
+site/public/
+
+# Runtime artifacts: reproducible, never committed
+agent/state/artifacts/
+agent/state/sessions/
+agent/workspace/
+agent/runs/
+.dsh-home/
+
+# Evidence snapshots ARE committed on purpose — offline gate replay depends on them.
+# agent/state/evidence/   <-- do not ignore
+# agent/state/gate_results/ <-- do not ignore
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Local overrides
+*.local.yml
+*.local.json
+env.local

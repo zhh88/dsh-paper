@@ -1,0 +1,129 @@
+# 四道确定性门禁
+
+> 原则：**模型散文永远不是证据。** 每一次"通过"都必须能追溯到一次哈希运算、
+> 一次 AST 解析、或一次双跑逐像素比对。
+
+实现：`dshpaper/gates.py`（521 行，纯标准库）。
+执行入口：`dshpaper verify`（`dshpaper/verify.py`）。
+
+## 0. 总览
+
+| # | 门禁 | 规则 ID | 输入 | 阻断条件 |
+|---|---|---|---|---|
+| 1 | `gate_1_fact_provenance` | `SOURCE_STAGE_AND_EVIDENCE_HASH` | envelope + paper.md + 证据快照目录 | 契约不合法 / 快照缺失 / 哈希不符 / DOI 形状错 / 域名越界 / 产物哈希不符 |
+| 2 | `gate_2_spdx_license` | `PUBLICATION_ASSET_SPDX`<br>`EVIDENCE_PAGE_NOASSERTION` | SPDX 表达式 | 商业打包目标 + 非商业许可 |
+| 3 | `gate_3_zero_dep_ast` | `ZERO_DEP_IMPORT_WHITELIST` | `repro_minimal.py` | 第三方 import / 动态导入 / 危险调用 |
+| 4 | `gate_4_visual_determinism` | `VISUAL_DUAL_RUN_AND_STD` | 两次运行的 SVG + PPM | 哈希不一致 / 尺寸不符 / 灰度方差过低 |
+
+`verify` 一次跑出 **5 条记录**（门禁 2 拆成"发布物"与"证据页"两条），任何一条 `passed=false` → `status=blocked`、退出码 4。
+
+## 1. 事实与溯源
+
+```python
+gate_fact_and_provenance(envelope_dict, article_markdown, raw_evidence_dir,
+                         expected_artifact_file=None, allowed_domains=None)
+```
+
+检查顺序（先便宜的、后贵的）：
+
+1. `validate_envelope_dict()` —— 契约结构，任何一条原因码直接累积
+2. 证据逐条：快照文件存在 → `sha256_file(snapshot) == evidence.content_hash`
+3. `source_stage` ∈ `{preprint, accepted, proceedings, unknown}`
+4. DOI 形状 `^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$`
+5. 域名白名单（`verify` 默认只放 `arxiv.org`、`kesen.realtimerendering.com`）
+6. `artifact_hash` 与磁盘上的 `paper.md` 实际哈希比对
+
+第 6 条是关键：它把"文章被改过"这件事变成可发现的。改了正文却不重跑 `verify`，
+下一次任何人复跑都会得到 `ARTIFACT_HASH_MISMATCH`。
+
+## 2. SPDX 许可
+
+分类是**保守**的：不在安全名单里的一律当非商业处理。
+
+| 输入 | 判定 | 说明 |
+|---|---|---|
+| `MIT`, `Apache-2.0`, `BSD-3-Clause`, `CC-BY-4.0`, `CC0-1.0`, `NCSA` … | 允许商业 | 见 `SAFE_SPDX_EXACT` |
+| `CC-BY-NC-*`, `LicenseRef-*-NonCommercial`, `LicenseRef-Research-Only` | 阻断商业 | `NON_COMMERCIAL_EXACT` |
+| 含 `non-commercial` / `research only` / `evaluation only` 的字符串 | 阻断商业 | `NC_PATTERNS` 正则兜底 |
+| `NOASSERTION` | 阻断商业 | 没声明就是没授权 |
+| 任意 `LicenseRef-*` | 阻断商业 | 需人工核实 |
+| 其它未知 token | 阻断商业 | 保守失败 |
+
+两个刻意的设计：
+
+- **阻断商业 ≠ 阻断发布。** `gate_spdx_license(x, target_commercial_bundle=False)` 会返回
+  `passed=True, commercial_allowed=False`，附 `INFO_FREE_ONLY`。免费科普可以发，付费包不能打。
+- **不用子串匹配。** `if "NC" in spdx` 会把 `NCSA`（UIUC/NCSA，宽松许可）误判成非商业。
+  必须按 `[\s()]+` 切 token 后精确比对。这条有专门的回归测试。
+
+## 3. 零依赖 AST
+
+```python
+gate_zero_dependency_ast("examples/<topic>/repro_minimal.py")
+```
+
+用 `ast.parse()` 而不是正则，因为正则挡不住这些：
+
+| 绕过手法 | AST 能抓到的原因码 |
+|---|---|
+| `import numpy` | `THIRD_PARTY_IMPORT: numpy` |
+| `from scipy import ndimage` | `THIRD_PARTY_IMPORT: scipy` |
+| `__import__("torch")` | `FORBIDDEN_CALL: __import__` |
+| `eval(open("x").read())` | `FORBIDDEN_CALL: eval` |
+| `exec(code)` / `compile(src, ...)` | `FORBIDDEN_CALL: exec` / `compile` |
+| `from os import *` | `WILDCARD_IMPORT` |
+| `os.system(...)` / `os.popen(...)` / `os.spawn*` | `FORBIDDEN_OS_ATTR: system` 等 |
+
+白名单 `ALLOWED_IMPORTS` 是**精确集合**，不是前缀匹配。
+新样例需要新标准库时，改白名单 + 加测试 + 在 CHANGELOG 记一行。
+
+## 4. 视觉确定性
+
+```python
+gate_visual_determinism(svg_run1, ppm_run1, svg_run2, ppm_run2,
+                        expected_size=(800, 600), min_std=5.0)
+```
+
+为什么是这套组合：
+
+| 选择 | 原因 |
+|---|---|
+| 输出 **SVG** | 纯文本，标准库能写能读，哈希稳定，不依赖字体渲染 |
+| 输出 **PPM（P6/P3）** | 标准库能逐像素解析；PNG 需要 zlib 之外的编码知识，JPEG 更是不可控 |
+| **双跑** | 单跑无法区分"确定性输出"和"恰好这次一样" |
+| **不同输出路径** | 同一路径两次会互相覆盖，看起来"一致"其实只跑了一次 → `SAME_SVG_FILE` |
+| **800×600 固定尺寸** | 尺寸漂移说明布局依赖了环境 |
+| **灰度 std > 5.0** | 防"输出一张纯色图"骗过哈希一致性 |
+
+PPM 解析器支持 P3（ASCII）与 P6（二进制），跳过 `#` 注释，兼容 CRLF。
+早期版本用 `pixel_offset = idx + 1` 定位像素，遇到注释或 CRLF 会整体错位——
+现在按 header 逐 token 解析，有 `test_ppm_p3_parser_supports_comments` 兜底。
+
+## 5. 一个必须记住的 bug
+
+早期实现里，门禁通过时会把 `INFO_*` 追加进 `reasons`，而判定语句是：
+
+```python
+passed = not reasons      # ← 通过时 reasons 里塞了 INFO，passed 立刻变 False
+```
+
+表现是"明明过了却报失败"，而且原因列表看起来一切正常。
+正确写法是**先算 `passed`，再追加 INFO**：
+
+```python
+passed = not reasons
+if passed:
+    reasons.append(f"INFO_VISUAL_STD: ...")
+```
+
+现在门禁 4 就是这样写的。任何新增门禁都必须遵守这个顺序。
+
+## 6. 加一道新门禁
+
+1. 在 `gates.py` 写 `gate_xxx(...) -> GateResult`
+2. `GateResult(gate_name, passed, commercial_allowed, reasons)` 四要素齐全
+3. 在 `verify.py` 的 `gates` 列表加一条 `gate_entry(name, rule_id, result)`
+4. 在 `tests/test_contract_gate.py` 加"通过"和"必须被拦住"两条用例
+5. `dshpaper check --topic examples/<demo>` 复跑全绿
+
+第 4 步是硬要求：**没有反向用例的门禁等于没有门禁。**

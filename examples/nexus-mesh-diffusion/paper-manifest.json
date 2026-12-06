@@ -1,0 +1,166 @@
+{
+  "arxiv_id": "2607.13563",
+  "cost_usd": 0,
+  "created_at": "2026-12-05T14:44:40+00:00",
+  "doi": "10.1145/3811344",
+  "duration_ms": 566,
+  "evidence": [
+    {
+      "content_hash": "sha256:d1dd66444b53fe61de240684d6c5d2ea16229740af74a910c80b13e703ca416a",
+      "etag": "",
+      "evidence_id": "d1dd66444b53fe61",
+      "fetched_at": "2026-12-05T14:48:10+00:00",
+      "final_url": "https://arxiv.org/abs/2607.13563",
+      "http_status": 200,
+      "last_modified": "Mon, 24 Aug 2026 21:55:33 GMT",
+      "license_source": "arXiv abstract page: CC BY 4.0",
+      "license_spdx": "CC-BY-4.0",
+      "media_type": "text/html",
+      "source_url": "https://arxiv.org/abs/2607.13563",
+      "verified_at": "2026-12-05T14:48:10+00:00"
+    },
+    {
+      "content_hash": "sha256:bf17d06fad8cefadedffc610d677df4f062b0fd673b3c9ed17ad8c5523db36c1",
+      "etag": "",
+      "evidence_id": "bf17d06fad8cefad",
+      "fetched_at": "2026-12-05T14:48:19+00:00",
+      "final_url": "https://kesen.realtimerendering.com/sig2026-changelog.html",
+      "http_status": 200,
+      "last_modified": "Fri, 18 Sep 2026 00:32:26 GMT",
+      "license_source": "index page; no explicit reuse license",
+      "license_spdx": "NOASSERTION",
+      "media_type": "text/html",
+      "source_url": "https://kesen.realtimerendering.com/sig2026-changelog.html",
+      "verified_at": "2026-12-05T14:48:19+00:00"
+    }
+  ],
+  "gates": [
+    {
+      "checked_at": "2026-12-06T06:38:45+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_1_fact_provenance",
+      "passed": true,
+      "reasons": [],
+      "rule_id": "SOURCE_STAGE_AND_EVIDENCE_HASH"
+    },
+    {
+      "checked_at": "2026-12-06T06:38:45+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "SPDX_OK"
+      ],
+      "rule_id": "PUBLICATION_ASSET_SPDX"
+    },
+    {
+      "checked_at": "2026-12-06T06:38:45+00:00",
+      "commercial_allowed": false,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "INFO_FREE_ONLY: 允许免费科普，商业打包已锁定禁用",
+        "SPDX_NON_COMMERCIAL: NOASSERTION"
+      ],
+      "rule_id": "EVIDENCE_PAGE_NOASSERTION"
+    },
+    {
+      "checked_at": "2026-12-06T06:38:45+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_3_zero_dep_ast",
+      "passed": true,
+      "reasons": [],
+      "rule_id": "ZERO_DEP_IMPORT_WHITELIST"
+    },
+    {
+      "checked_at": "2026-12-06T06:38:45+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_4_visual_determinism",
+      "passed": true,
+      "reasons": [
+        "INFO_VISUAL_STD: run1=21.57, run2=21.57"
+      ],
+      "rule_id": "VISUAL_DUAL_RUN_AND_STD"
+    }
+  ],
+  "last_verified_at": "2026-12-06T06:38:45+00:00",
+  "license_spdx": "CC-BY-4.0",
+  "metrics": [
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "x",
+      "stars": 0,
+      "upvotes": 0
+    },
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "zhihu",
+      "stars": 0,
+      "upvotes": 0
+    },
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "github",
+      "stars": 0,
+      "upvotes": 0
+    },
+    {
+      "downloads": 0,
+      "impressions": 0,
+      "note": "基线：发布前",
+      "orders": 0,
+      "period": "2026-12",
+      "platform": "gumroad",
+      "stars": 0,
+      "upvotes": 0
+    }
+  ],
+  "paper_dir": "examples/nexus-mesh-diffusion",
+  "paper_uid": "2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54",
+  "runs": [
+    {
+      "artifact_hash": "sha256:e7579cc29b7fd890fa72863e4a44c3ba05f4507b93826862244d368c7fb7e80a",
+      "cost": {
+        "cost_usd": 0,
+        "model": "none",
+        "recorded_at": "2026-12-06T06:38:45+00:00",
+        "tokens_in": 0,
+        "tokens_out": 0
+      },
+      "created_at": "2026-12-06T06:38:45+00:00",
+      "duration_ms": 566,
+      "exit_code": 0,
+      "idempotency_key": "sha256:1992f5faa133d01b7057595595cdbecbc696e8eb1394d19d0fb8779927e58f27",
+      "run_id": "20261206T063845Z-2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54-1992f5fa",
+      "status": "ok",
+      "tool_name": "paper.verify",
+      "tool_version": "1.0"
+    }
+  ],
+  "score": 8.0,
+  "score_json": {
+    "commercial_bundle": 0,
+    "first_hand_source": 2,
+    "license_clarity": 2,
+    "mechanism_repro": 2,
+    "official_code": 0,
+    "self_drawn_diagrams": 2
+  },
+  "slug": "nexus-native-mesh-diffusion",
+  "source_stage": "proceedings",
+  "title": "Nexus: Native Mesh Generation with Diffusion",
+  "venue": "siggraph",
+  "year": "2026"
+}

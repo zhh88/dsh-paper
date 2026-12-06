@@ -1,0 +1,41 @@
+<svg viewBox="0 0 680 380" width="100%" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>一阶与二阶时空区间判边判面</title>
+<desc>上：一阶区间用空间距离平方减时间距离平方判断边；下：二阶区间用空间三角形面积平方减时间面积平方判断面。</desc>
+<text x="40" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="500" fill="#2C2C2A">图 3 · 时空区间：把「距离」换成 Minkowski 型的减法</text>
+
+<rect x="40" y="52" width="600" height="138" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="58" y="78" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#085041">一阶 · 判边（论文式 3）</text>
+<text x="58" y="102" font-family="monospace" font-size="13" fill="#04342C">d(u,v) = ‖s_u − s_v‖² − ‖t_u − t_v‖²</text>
+<text x="58" y="124" font-family="system-ui,sans-serif" font-size="12" fill="#0F6E56">z_v = [s_v, t_v]，s 是空间子向量，t 是时间子向量</text>
+
+<circle cx="96" cy="156" r="6" fill="#1D9E75" stroke="#04342C" stroke-width="0.5"/>
+<circle cx="176" cy="156" r="6" fill="#1D9E75" stroke="#04342C" stroke-width="0.5"/>
+<path d="M102 156 L170 156" fill="none" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="136" y="150" font-family="monospace" font-size="11" fill="#085041" text-anchor="middle">d &gt; 0 → 有边</text>
+<text x="136" y="178" font-family="system-ui,sans-serif" font-size="11" fill="#0F6E56" text-anchor="middle">类空间隔</text>
+
+<circle cx="316" cy="156" r="6" fill="#1D9E75" stroke="#04342C" stroke-width="0.5"/>
+<circle cx="396" cy="156" r="6" fill="#1D9E75" stroke="#04342C" stroke-width="0.5"/>
+<path d="M322 156 L390 156" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="356" y="150" font-family="monospace" font-size="11" fill="#791F1F" text-anchor="middle">d &lt; 0 → 无边</text>
+<text x="356" y="178" font-family="system-ui,sans-serif" font-size="11" fill="#0F6E56" text-anchor="middle">类时间隔（空间近但没连）</text>
+
+<text x="452" y="150" font-family="system-ui,sans-serif" font-size="11" fill="#085041">欧氏：传递性偏置</text>
+<text x="452" y="170" font-family="system-ui,sans-serif" font-size="11" fill="#085041">A 近 B、A 近 C → B 也被拉近</text>
+
+<rect x="40" y="204" width="600" height="140" rx="12" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="58" y="230" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#3C3489">二阶 · 判面（论文式 4、5）</text>
+<text x="58" y="254" font-family="monospace" font-size="12" fill="#26215C">d^Ecld(u,v,w) = ‖z_uw‖²‖z_vw‖² − ⟨z_uw,z_vw⟩² ∝ A²</text>
+<text x="58" y="276" font-family="monospace" font-size="13" fill="#26215C">d(u,v,w) = A²_s(u,v,w) − A²_t(u,v,w)</text>
+
+<polygon points="100,318 160,318 130,290" fill="#CECBF6" stroke="#534AB7" stroke-width="0.5"/>
+<circle cx="100" cy="318" r="4" fill="#534AB7"/>
+<circle cx="160" cy="318" r="4" fill="#534AB7"/>
+<circle cx="130" cy="290" r="4" fill="#534AB7"/>
+<text x="190" y="310" font-family="system-ui,sans-serif" font-size="11" fill="#3C3489">空间面积² &gt; 时间面积² → 有面</text>
+<text x="190" y="330" font-family="system-ui,sans-serif" font-size="11" fill="#534AB7">搜索边图上的三元闭环，再逐个验证</text>
+
+<text x="440" y="292" font-family="system-ui,sans-serif" font-size="11" fill="#3C3489">复杂度：O(|𝒱|³) → O(|𝒱|²)</text>
+<text x="440" y="312" font-family="system-ui,sans-serif" font-size="11" fill="#3C3489">先边后面，避免面边矛盾</text>
+<text x="440" y="332" font-family="system-ui,sans-serif" font-size="11" fill="#534AB7">支持非流形（旧 half-edge 不行）</text>
+</svg>

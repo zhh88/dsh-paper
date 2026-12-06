@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: py${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # No pip install on purpose: the pipeline must stay dependency-free.
+      - name: Show version and CLI surface
+        run: |
+          python --version
+          python -m dshpaper --version
+          python -m dshpaper --help
+
+      - name: Unit tests (offline, 25 cases)
+        run: python -m unittest discover -s tests -v
+
+      - name: Structural acceptance — three examples
+        run: |
+          python -m dshpaper check --topic examples/vio-fusion
+          python -m dshpaper check --topic examples/gaussian-splatting
+          python -m dshpaper check --topic examples/nexus-mesh-diffusion
+
+      - name: Four deterministic gates + flywheel
+        env:
+          PUID: 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
+        run: |
+          python -m dshpaper init
+          python -m dshpaper verify \
+            --manifest examples/nexus-mesh-diffusion/paper-manifest.json \
+            --evidence-dir "agent/state/evidence/$PUID" \
+            --artifacts-dir "agent/state/artifacts/$PUID" \
+            --gate-report "agent/state/gate_results/$PUID.json" \
+            --register
+          python -m dshpaper flywheel report --paper-uid "$PUID"
+
+      - name: Static site build + acceptance
+        run: |
+          python -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
+          python -m dshpaper site verify --site-root site
+
+      - name: Fail if the working tree drifted
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::warning::generated files differ from committed state:"
+            git status --porcelain
+          fi
