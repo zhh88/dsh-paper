@@ -22,6 +22,7 @@ from .contract import (
     sha256_bytes,
     sha256_file,
     utc_now_iso,
+    write_text_lf,
 )
 from .schema import SCHEMA
 
@@ -40,9 +41,9 @@ def load_manifest(path: str | Path) -> dict:
 
 
 def save_manifest(path: str | Path, manifest: dict) -> None:
-    Path(path).write_text(
+    write_text_lf(
+        path,
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
     )
 
 

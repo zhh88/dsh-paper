@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .contract import write_text_lf
+
 DISCIPLINE_HINTS = {
     "registration": "配准 / 估计类：逆变换真值 + 残差与噪声分离",
     "estimation": "配准 / 估计类：逆变换真值 + 残差与噪声分离",
@@ -163,7 +165,8 @@ def run(topic_arg: str, *, write_record: bool = True) -> int:
 
     verification = topic / "_verification.md"
     if write_record:
-        verification.write_text(
+        write_text_lf(
+            verification,
             "# 端到端实跑记录（自动生成）\n\n"
             "- 时间：本地验收\n"
             f"- Python：{sys.version.split()[0]}\n"
@@ -171,7 +174,6 @@ def run(topic_arg: str, *, write_record: bool = True) -> int:
             + f"- 命令：`dshpaper check --topic {topic.name}`\n\n"
             "## L0 关键输出\n\n```\n" + record + "\n```\n\n"
             "## 测试\n\n```\n" + test_tail + "\n```\n",
-            encoding="utf-8",
         )
 
     print(f"\n共计 {len(results)} 项，失败 {failed} 项。")

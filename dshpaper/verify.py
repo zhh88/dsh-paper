@@ -20,6 +20,7 @@ from .contract import (
     make_run_id,
     sha256_file,
     utc_now_iso,
+    write_text_lf,
 )
 from .flywheel import compute_paper_uid, load_manifest, save_manifest
 from .gates import (
@@ -178,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     report_path = Path(args.gate_report).resolve()
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_text_lf(report_path, json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 
     manifest["gates"] = gates
     manifest["runs"] = [run]

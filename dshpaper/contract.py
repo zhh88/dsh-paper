@@ -54,6 +54,17 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def write_text_lf(path: str | Path, text: str) -> None:
+    """Write UTF-8 text with LF endings on every OS.
+
+    ``Path.write_text`` translates ``\\n`` to ``os.linesep`` on Windows, which
+    makes the same logical file hash differently across platforms. Every file
+    the gates or the manifest touch must be written with explicit ``\\n``.
+    """
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
 def parse_iso_datetime(value: str) -> datetime | None:
     if not value:
         return None
