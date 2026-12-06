@@ -353,14 +353,14 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
 def summarize(rows: list[dict]) -> dict:
     """Cross-paper view. Identical scores across papers mean the score has no resolution."""
     scores = [r["declared_score"] for r in rows if r["declared_score"] is not None]
+    ratios = [r["numbers"]["trace_ratio"] for r in rows if r["numbers"]["trace_ratio"] is not None]
     return {
         "papers": len(rows),
         "ok": sum(1 for r in rows if r["ok"]),
         "score_values": scores,
         "score_distinct": len({str(s) for s in scores}),
-        "trace_ratio_avg": (
-            round(sum(r["numbers"]["trace_ratio"] or 0 for r in rows) / len(rows), 3) if rows else None
-        ),
+        "trace_ratio_avg": round(sum(ratios) / len(ratios), 3) if ratios else None,
+        "papers_with_numbers": len(ratios),
     }
 
 
