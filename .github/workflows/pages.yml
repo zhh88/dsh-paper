@@ -81,3 +81,10 @@ jobs:
         id: deployment
         if: steps.probe.outputs.enabled == 'true'
         uses: actions/deploy-pages@v4
+
+      # GitHub 的 Pages 部署偶发 "Deployment failed, try again later"：
+      # 构建和上传都成功，只有最后一步被服务端拒掉。此前遇到过一次，重跑即好，
+      # 但没有理由让人手动点重跑，所以这里自动再试一次。
+      - name: Deploy retry (Pages 偶发失败)
+        if: steps.probe.outputs.enabled == 'true' && steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
