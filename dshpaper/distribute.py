@@ -22,14 +22,22 @@ from pathlib import Path
 from .contract import write_text_lf
 
 #: platform facts, verified 2026-12. Re-check before publishing a price.
+#:
+#: `rate`/`fixed` are the platform's own cut; `processor_*` is the card or PayPal
+#: rail underneath it. Keeping them apart matters: Gumroad's "10% + 50¢" is not
+#: the whole cost, the payment rail adds 2.9% + 30¢ on top — quoting only the
+#: first number understates the fee by ~$1.14 on a $29 sale. Creem's 3.9% already
+#: includes processing, hence zeros.
 PLATFORMS = {
     "creem": {
         "name": "Creem",
         "model": "Merchant of Record（代收全球销售税）",
         "rate": 0.039,
         "fixed": 0.40,
+        "processor_rate": 0.0,
+        "processor_fixed": 0.0,
         "currency": "USD",
-        "fee_note": "3.9% + $0.40 / 笔",
+        "fee_note": "3.9% + $0.40 / 笔（已含支付通道）",
         "payout_cn": "支付宝（单笔 ≤ 5 万元人民币，个人年度 30–60 万元上限）；企业走本地银行无此上限",
         "payout_fee": "银行 $7 或 1%（取高）；USDC 2%；支付宝按官方文档",
         "payout_day": "每月 1 日 / 15 日",
@@ -41,13 +49,17 @@ PLATFORMS = {
         "model": "Marketplace + MoR",
         "rate": 0.10,
         "fixed": 0.50,
+        "processor_rate": 0.029,
+        "processor_fixed": 0.30,
+        "payout_rate": 0.02,
         "currency": "USD",
-        "fee_note": "自有页面 10% + $0.50 / 笔；Discover 成交 30%",
-        "payout_cn": "中国大陆无本地银行打款，只能 PayPal（USD，1–3 工作日）",
-        "payout_fee": "PayPal 提现 2%",
-        "payout_day": "每周（$100 起付；部分国家门槛更高）",
-        "support_cn": "可注册；不支持 Payoneer / Wise / 电汇",
-        "source": "gumroad.com/help/article/13-getting-paid（2026-12 核对）",
+        "fee_note": "自有链接 10% + $0.50，**外加**支付通道 2.9% + $0.30；Discover 成交统一 30%（含通道费）",
+        "payout_cn": "中国大陆无本地银行打款，只能 PayPal（USD，1–3 工作日，另收 2%）",
+        "payout_fee": "PayPal 提现 2%；PayPal Connect（买家侧结账选项）不是提现通道，需累计 $100 + 已成功提现一次",
+        "payout_day": "每周五；起付门槛以卖家后台 Payments 页那行字为准（中国区历史上 $10 与 $100 两种说法并存）",
+        "support_cn": "可注册；Gmail 邮箱可用；证件用身份证或护照 + 地址证明；不支持 Payoneer / Wise / 电汇",
+        "source": "gumroad.com/help/article/13-getting-paid · /223-payoneer-and-gumroad（2026-12 核对）",
+        "risks": "退款不退平台费与通道费；争议率 >1% 触发强制退款政策、>3% 暂停打款；切换提现国家会没收该国专属未付余额",
     },
 }
 
@@ -60,23 +72,33 @@ def take_home(price: float, platform: str, batch: int = 20) -> dict:
     Creem charges a flat $7-or-1% per payout, so quoting it per single sale would
     be nonsense (a $12 sale would look like it loses 58%). Gumroad's PayPal fee
     is proportional and needs no amortization.
+
+    Both the platform cut and the payment rail are subtracted before the payout
+    fee, because Gumroad takes its 2% off what actually landed in the balance.
     """
     p = PLATFORMS[platform]
-    fee = round(price * p["rate"] + p["fixed"], 2)
-    after_platform = round(price - fee, 2)
-    if platform == "gumroad":
-        per_unit = round(after_platform * 0.02, 2)
+    platform_fee = round(price * p["rate"] + p["fixed"], 2)
+    processor_fee = round(
+        price * p.get("processor_rate", 0.0) + p.get("processor_fixed", 0.0), 2
+    )
+    fees_total = round(platform_fee + processor_fee, 2)
+    after_fees = round(price - fees_total, 2)
+    payout_rate = p.get("payout_rate")
+    if payout_rate:
+        per_unit = round(after_fees * payout_rate, 2)
     else:
-        batch_total = after_platform * max(batch, 1)
+        batch_total = after_fees * max(batch, 1)
         per_unit = round(max(7.0, batch_total * 0.01) / max(batch, 1), 2)
     return {
         "price": price,
         "batch": batch,
-        "platform_fee": fee,
-        "after_platform": after_platform,
+        "platform_fee": platform_fee,
+        "processor_fee": processor_fee,
+        "fees_total": fees_total,
+        "after_fees": after_fees,
         "payout_fee_estimate": per_unit,
-        "net": round(after_platform - per_unit, 2),
-        "net_ratio": round((after_platform - per_unit) / price, 3),
+        "net": round(after_fees - per_unit, 2),
+        "net_ratio": round((after_fees - per_unit) / price, 3),
     }
 
 
@@ -139,7 +161,7 @@ def build_listing(manifest: dict, platform: str, price: float, topic: Path,
 
 - 4 段结构长文（30 秒看懂 / 原理图解 / 代码复现 / 工程落地），每个数字都标了出处
 - 零第三方依赖的 `repro_minimal.py`，`python repro_minimal.py` 直接跑
-- 自绘 SVG 图解（亮/暗两版），可商用转载需注明来源
+- 自绘 SVG 图解（矢量，可缩放），引用需注明来源
 - `paper-manifest.json`：`paper_uid` + 证据 SHA-256 + 四道门禁报告
 
 不包含：
@@ -153,6 +175,7 @@ def build_listing(manifest: dict, platform: str, price: float, topic: Path,
 |---|---|
 | 买家支付 | {math['price']:.2f} |
 | 平台费（{p['fee_note']}） | -{math['platform_fee']:.2f} |
+| 支付通道费 | -{math['processor_fee']:.2f} |
 | 提现费（{batch} 件一次提现时摊到每件） | -{math['payout_fee_estimate']:.2f} |
 | **到手** | **{math['net']:.2f}**（{math['net_ratio']*100:.1f}%） |
 
@@ -204,7 +227,8 @@ def run(manifest_path: str, platform: str, price: float, out: str, *,
 
     m = listing["take_home"]
     print(f"已生成 {out_dir / 'listing.md'}")
-    print(f"计价：{platform} 卖 {m['price']:.2f} → 平台费 {m['platform_fee']:.2f} → "
+    print(f"计价：{platform} 卖 {m['price']:.2f} → 平台费 {m['platform_fee']:.2f}"
+          f" + 通道 {m['processor_fee']:.2f} → "
           f"提现摊 {m['payout_fee_estimate']:.2f}（按 {batch} 件/次）→ "
           f"到手 {m['net']:.2f}（{m['net_ratio']*100:.1f}%）")
     print(f"提现路径：{PLATFORMS[platform]['payout_cn']}")

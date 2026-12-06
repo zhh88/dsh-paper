@@ -493,6 +493,114 @@ def build(
     }
 
 
+def render_storefront(bundle: dict, papers: list[dict], econ: dict) -> str:
+    """English copy, field by field, for a Gumroad product page.
+
+    The reader here is a SIGGRAPH person who followed a store link, not a Chinese
+    reader who followed a blog post — so this block is English even though the
+    articles inside are Chinese, and it says so in the copy. A buyer who finds
+    that out after paying is a refund plus a one-star review.
+    """
+    nums = " and ".join(str(p["audit"]["numbers"]["precise_total"]) for p in papers)
+    locs = " and ".join(str(p["audit"]["repro"]["lines"]) for p in papers)
+    tests = sum(p["audit"]["repro"]["tests"] for p in papers)
+    figs = sum(len(list((p["topic"] / "assets").glob("*.svg"))) for p in papers)
+    fig_line = (
+        f"- {figs} hand-drawn SVG diagrams (vector, not bitmaps)\n" if figs else ""
+    )
+    titles = "\n".join(
+        f"- **{p['manifest'].get('title') or p['slug']}** — "
+        f"{p['audit']['numbers']['precise_total']} metric numbers, "
+        f"{p['audit']['repro']['lines']} lines of dependency-free Python, "
+        f"{p['audit']['repro']['tests']} tests"
+        for p in papers
+    )
+    return f"""## Gumroad 商品页字段（英文，可直接粘贴）
+
+### Product name
+
+SIGGRAPH 2026 Repro Kit #1 — {len(papers)} Papers, Every Number Traced
+
+### Short blurb
+
+Two SIGGRAPH 2026 papers taken apart: code that runs with zero dependencies, and a receipt for every metric number in the text.
+
+### Description
+
+Most paper explainers paraphrase the abstract. This kit does three other things.
+
+**1. A breakdown in four passes.** Each paper gets four sections: the 30-second version, how the mechanism actually works (with diagrams), how to reproduce the numbers, and what breaks when you ship it.
+
+**2. Code that runs in one command.** `python repro_minimal.py` — no pip install, no GPU, no model download. {locs} lines total, {tests} unit tests, rebuilding each paper's core mechanism at toy scale and asserting the invariants that make it work.
+
+**3. A receipt for every metric number.** {nums} numbers in total, each matched against a snapshot of the source that we actually stored. `evidence/*.json` gives you the URL and the SHA-256 — download the file yourself and diff. Nothing here asks to be taken on trust, including our own claims: `audit.json` also lists what we could **not** verify.
+
+**What is inside**
+
+{titles}
+{fig_line}- `audit.json` — the full provenance report, failures included
+- `CHECKSUMS.txt` — every file hashed
+
+**What is not inside**
+
+- The papers themselves. No PDF, no figures lifted from the papers — only links and hashes.
+- Official weights or training code. This is not a model replica.
+- Any claim of reproducing SOTA numbers.
+
+**Honest limits**
+
+- The two articles are written in Simplified Chinese. The code, diagrams and audit are language-neutral.
+- The reproduction is toy-scale: it rebuilds the mechanism, it does not retrain the model.
+- If you need English prose, **do not buy this yet** — send a note instead, and I will know what to build next.
+
+**Why ${econ['price']:g} instead of ${econ['compare_at']:g}**
+
+Bought separately the two papers come to ${econ['compare_at']:g}. The kit is ${econ['price']:g} because delivering the second one costs nothing — and because the point of this first edition is to find out whether anyone wants it at all.
+
+### Tags
+
+3d-reconstruction, mesh-generation, paper-explained, python, siggraph
+
+### Refund policy
+
+7 days, no questions, if the code does not run on your machine. Send the `audit.json` entry id and I will fix it or refund it.
+
+### License terms
+
+Personal research and study. Cite the source when you quote a conclusion. No resale, no public redistribution of the source files.
+
+### Thank-you note
+
+Start here: unzip, then `cd repro/<paper>/ && python repro_minimal.py`. If anything fails, reply to this receipt with the error and your OS.
+
+## Gumroad 上架顺序（人工，约 20 分钟）
+
+1. Settings → Payments → **Payout method 选 PayPal**：这是提现出口，也是大陆唯一通道
+2. Verification 填真实 China 地址 + 身份证/护照。**不要**改成美国地址去走银行打款——换国家会没收该国专属未付余额，提现审核必查证件
+3. **PayPal Connect 是另一处设置**（买家结账选项，需累计 $100 + 已成功提现一次）：没开通不影响提现，别搞混
+4. 商品页按上面几节粘贴：name → blurb → description → 价格 ${econ['price']:g} → 上传 zip → tags
+5. 用「预览」自己走一遍结账（不付款），确认文件确实能下载
+
+## 首发 7 天监测（只记 4 个数）
+
+| 天 | 访问 | 到结账页 | 成交 | 退款 |
+|---|---|---|---|---|
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
+| 4 | | | | |
+| 5 | | | | |
+| 6 | | | | |
+| 7 | | | | |
+
+判定规则写在前头，免得事后给自己找理由：
+
+- 7 天 0 访问 → 渠道问题，不是产品问题。别改文案，去加渠道
+- 有访问 0 成交 → 改定位或价格，不是改代码
+- 有 1 单成交 → 找这一个人问「你为什么买」，把他原话抄进商品页
+"""
+
+
 def render_listing(bundle: dict, papers: list[dict], econ: dict) -> str:
     p = PLATFORMS[econ["platform"]]
     bullets = "\n".join(
@@ -501,7 +609,7 @@ def render_listing(bundle: dict, papers: list[dict], econ: dict) -> str:
         f"{p_['audit']['repro']['lines']} 行零依赖复现代码"
         for p_ in papers
     )
-    return f"""# 上架物料 — {bundle['title']}
+    head = f"""# 上架物料 — {bundle['title']}
 
 - 定价：{p['currency']} {econ['price']:.2f}（单篇 ${econ['unit_price']:g}，省 {econ['discount_pct']:.0f}%）
 - 到手：${econ['net_per_unit']:.2f}（{p['name']}）
@@ -524,12 +632,15 @@ def render_listing(bundle: dict, papers: list[dict], econ: dict) -> str:
 - 论文 PDF 或原图（只给证据哈希，你自己下载核对）
 - 官方权重或官方训练代码
 
-## 上架前检查
+"""
+    mid = render_storefront(bundle, papers, econ) if econ["platform"] == "gumroad" else ""
+    tail = """## 上架前检查
 
 - [ ] KYC 与提现路径已验证
 - [ ] `CHECKSUMS.txt` 与 zip 内容一致
 - [ ] 已确认包内无论文原件（`dshpaper package` 会拒绝打包这类文件）
 """
+    return head + mid + tail
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -10,7 +10,7 @@ help:  ## show this help
 	@echo "  make demo      structural check of every example"
 	@echo "  make audit     numeric provenance audit for every example"
 	@echo "  make money     cost and break-even units (use: make money RATE=50)"
-	@echo "  make package   build the sellable bundle into dist/"
+	@echo "  make package   build the sellable bundle into dist/ (use: make package PLATFORM=creem)"
 	@echo "  make verify    run the four gates for the nexus example"
 	@echo "  make report    print the flywheel state of that paper"
 	@echo "  make site      build and verify the static site"
@@ -33,8 +33,9 @@ money:  ## cost per article and units to break even at $9/$19/$49
 	$(PY) -m dshpaper audit --all --hourly-rate $(RATE)
 
 BUILD ?= products/siggraph-2026-repro-kit.json
+PLATFORM ?= gumroad
 package:  ## build the sellable bundle: articles + repro + evidence receipts
-	$(PY) -m dshpaper package --bundle $(BUILD)
+	$(PY) -m dshpaper package --bundle $(BUILD) --platform $(PLATFORM)
 
 PUID ?= 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
 MANIFEST ?= examples/nexus-mesh-diffusion/paper-manifest.json

@@ -81,7 +81,23 @@ class TestDistribute(unittest.TestCase):
     def test_gumroad_paypal_is_proportional(self):
         m = distribute.take_home(100, "gumroad", batch=50)
         self.assertAlmostEqual(m["payout_fee_estimate"],
-                               round(m["after_platform"] * 0.02, 2), places=2)
+                               round(m["after_fees"] * 0.02, 2), places=2)
+
+    def test_gumroad_counts_the_payment_rail(self):
+        """10% + 50¢ 之外还有 2.9% + 30¢。只报前者会让 $29 少算 $1.14。"""
+        m = distribute.take_home(29, "gumroad")
+        self.assertAlmostEqual(m["platform_fee"], 3.40, places=2)
+        self.assertAlmostEqual(m["processor_fee"], 1.14, places=2)
+        self.assertAlmostEqual(m["fees_total"], 4.54, places=2)
+        self.assertAlmostEqual(m["net"], 23.97, places=2)
+
+    def test_creem_has_no_separate_rail(self):
+        """Creem 的 3.9% 已含通道，再减一次就是重复计费。"""
+        self.assertEqual(distribute.take_home(29, "creem")["processor_fee"], 0.0)
+
+    def test_gumroad_is_dearer_than_creem_at_same_price(self):
+        self.assertLess(distribute.take_home(29, "gumroad")["net"],
+                        distribute.take_home(29, "creem")["net"])
 
     def test_noncommercial_license_blocks_listing(self):
         with tempfile.TemporaryDirectory() as tmp:

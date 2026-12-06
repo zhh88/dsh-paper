@@ -158,6 +158,41 @@ class TestBuild(unittest.TestCase):
             self.assertIn("A Test Paper", text)
 
 
+class TestStorefront(unittest.TestCase):
+    """Gumroad 的买家读英文、看英文页面；Creem 那段不该混进来。"""
+
+    def _listing(self, root: Path, platform: str) -> str:
+        make_topic(root / "examples", "a", manifest=GOOD_MANIFEST)
+        bundle = root / "bundle.json"
+        bundle.write_text(
+            json.dumps({"slug": "kit", "title": "Kit", "papers": ["a"], "price_usd": 29}),
+            encoding="utf-8",
+        )
+        package.build(bundle, root / "dist", platform, examples=root / "examples")
+        return (root / "dist" / "kit" / "listing.md").read_text(encoding="utf-8")
+
+    def test_gumroad_listing_has_paste_ready_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = self._listing(Path(tmp), "gumroad")
+            for field in ("Product name", "Short blurb", "Description",
+                          "Refund policy", "License terms", "Tags"):
+                self.assertIn(field, text)
+
+    def test_gumroad_listing_discloses_the_article_language(self):
+        """付完钱才发现正文是中文，那是退款加差评，不是惊喜。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("Simplified Chinese", self._listing(Path(tmp), "gumroad"))
+
+    def test_creem_listing_stays_chinese_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertNotIn("Product name", self._listing(Path(tmp), "creem"))
+
+    def test_gumroad_listing_quotes_the_real_net(self):
+        """$29 在 Gumroad 到手 $23.97，不是 $25.09——通道费也要减。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("23.97", self._listing(Path(tmp), "gumroad"))
+
+
 class TestCommercialHint(unittest.TestCase):
     """Mislabelling a permissive licence costs the buyer rights they do have."""
 

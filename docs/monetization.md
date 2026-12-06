@@ -1,4 +1,4 @@
-# 收款路径：从"卖出第一份"到"钱到支付宝"
+# 收款路径：从"卖出第一份"到"钱到手"
 
 > 这篇只写已经用官方文档核对过的事实，每条标注核对日期。费率会变，
 > 变之前先回来复核，别拿旧数字做定价。
@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | **Creem** | Merchant of Record，代收全球销售税 | 3.9% + $0.40 / 笔 | **支付宝**（单笔 ≤ 5 万元，个人年度 30–60 万元上限） | **主渠道** |
 | Dodo Payments | MoR | 3.8%–3.9% + $0.40 | 支持大陆提现 | 备选，同样合规 |
-| Gumroad | Marketplace + MoR | 自有页 10% + $0.50；Discover 成交 **30%** | **只能 PayPal**（USD，2% 手续费，1–3 工作日），$100 起付 | 只当第二门面 |
+| Gumroad | Marketplace + MoR | 自有链接 10% + $0.50 **+ 通道 2.9% + $0.30**；Discover 成交 **30%**（含通道费） | **只能 PayPal**（USD，1–3 工作日，另收 2%）；起付门槛以后台 Payments 页为准 | 先上架看数据这一轮用它 |
 | Lemon Squeezy | MoR | — | — | **别碰**：新店注册已于 2026-11-16 关闭，2027-03-31 停止收款 |
 | Stripe | 支付处理，不是 MoR | 最低 | 大陆个人开不了 | 有香港/美国公司再考虑 |
 
@@ -19,14 +19,33 @@
    大陆只能走 PayPal，且不支持 Payoneer / Wise / 电汇 / 支票。
 2. **换提现国家会作废未付余额**——别先用 A 国身份试水再换 B 国。
 
+还有一处同名不同物，很多人在这里填错：
+
+- `Payout Method`（Settings → Payments）是**你收钱的出口**，大陆只有 PayPal 这一项
+- `PayPal Connect` 是**买家结账时的付款选项**，需要累计 $100 + 已成功提现过一次才解锁；它不影响你能不能收到钱
+
+## 1.5 这一轮为什么先上 Gumroad
+
+不是费率更优——恰恰相反，Gumroad 每单少拿 $3.15。理由是这一轮的目标不是利润，是**尽快拿到"有没有人愿意付钱"的信号**：
+
+| | Gumroad | Creem |
+|---|---|---|
+| 注册到能收款 | 邮箱（Gmail 可用）+ 身份证 + PayPal，一次过 | 身份证 + 支付宝 KYC |
+| 自带货架 | 有 Discover（30% 抽成，当作买流量） | 没有，全靠自己引流 |
+| $29 到手 | **$23.97**（82.7%） | $27.12（93.5%） |
+| 回本单量 | 11 单 | 10 单 |
+| 主要风险 | PayPal 链路；退款不退平台费与通道费；争议率 >1% 强制退款、>3% 停打款 | 平台较新，封号概率不低 |
+
+结论：**Gumroad 做第一家店，Creem 留作第二通道。** 如果 PayPal 这一步卡住，`dshpaper package --platform creem` 一条命令就能换过去，交付文件完全一样。
+
 ## 2. 同样的 $12，到手差多少
 
 `dshpaper distribute` 会把这张表算进上架物料里（提现费按 20 件一批摊）：
 
-| 平台 | 买家付 | 平台费 | 提现摊 | 到手 | 比例 |
-|---|---|---|---|---|---|
-| Creem | $12.00 | -$0.87 | -$0.35 | **$10.78** | 89.8% |
-| Gumroad | $12.00 | -$1.70 | -$0.21（PayPal 2%） | **$10.09** | 84.1% |
+| 平台 | 买家付 | 平台费 | 支付通道 | 提现摊 | 到手 | 比例 |
+|---|---|---|---|---|---|---|
+| Creem | $12.00 | -$0.87 | $0.00（已含） | -$0.35 | **$10.78** | 89.8% |
+| Gumroad | $12.00 | -$1.70 | -$0.65 | -$0.19（PayPal 2%） | **$9.46** | 78.8% |
 
 按 100 件一批提现，Creem 到手 $11.02（91.8%）。
 Gumroad 的 Discover 渠道抽 30%，**别把 Discover 当主渠道**——那是买流量，不是卖货。
@@ -45,15 +64,14 @@ Gumroad 的 Discover 渠道抽 30%，**别把 Discover 当主渠道**——那�
 ## 4. 上架流程（可执行）
 
 ```bash
-# 1) 生成上架物料（会算到手金额，NC 许可会被直接拒绝）
-dshpaper distribute \
-  --manifest examples/nexus-mesh-diffusion/paper-manifest.json \
-  --platform creem --price 12
+# 1) 打合集包（会算到手金额；含论文原件、位图、trace_ratio<1、缺 effort 都会被拒）
+dshpaper package --bundle products/siggraph-2026-repro-kit.json --platform gumroad
 
 # 2) 人做的事（代码替不了）
-#    - Creem 注册 → 个人身份 KYC → 绑定支付宝
-#    - 上传交付文件（PDF + zip），填写 listing.md 里的标题与正文
-#    - 走一遍测试购买，确认回调和退款链路
+#    - Gumroad 注册（Gmail 可用）→ Settings → Payments → Verification（身份证/护照 + 地址证明）
+#    - Payout method 选 PayPal（大陆唯一通道），先小额验证一笔
+#    - 上传 zip，按 listing.md 里「Gumroad 商品页字段」逐节粘贴
+#    - 预览走一遍结账（不付款），确认能下载
 
 # 3) 拿到第一笔后，把真实数字回流到飞轮
 dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
@@ -61,6 +79,7 @@ dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-diffusion-3
 
 `dist/` 目录里的 `listing.md` 是可粘贴的成品，`listing.json` 是机器字段
 （价格分为单位、tags、paper_uid、许可），后续接 API 直接复用。
+换成 `--platform creem` 会重算费率并去掉英文商品页那段，交付文件一字不改。
 
 ## 5. 收入怎么回流成资产
 
@@ -86,6 +105,8 @@ dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-diffusion-3
 
 | 事实 | 来源 | 核对日期 |
 |---|---|---|
-| Gumroad 银行打款国家名单、PayPal 兜底、$100 门槛、2% 提现费、10%+$0.50、Discover 30% | gumroad.com/help/article/13-getting-paid | 2026-12 |
+| Gumroad 银行打款国家名单（无中国大陆）、PayPal 兜底、不支持 Payoneer/Wise、2% 提现费、10%+$0.50、通道 2.9%+$0.30、Discover 30% | gumroad.com/help/article/13-getting-paid · /223-payoneer-and-gumroad | 2026-12 |
+| Gumroad 起付门槛：官方只保证"以后台显示为准"，中国区 $10 与 $100 两种说法都出现过，落地前先看自己 Payments 页那行字 | 卖家后台截图（2026-02 显示 $10）· 第三方整理（2026-11 称 $100） | 2026-12 |
+| Gumroad `Payout Method` 与 `PayPal Connect` 是两处设置，后者需 $100 + 一次成功提现 | 卖家后台 Payments 页文案 | 2026-12 |
 | Creem 143 国支持、大陆走支付宝、单笔 5 万元上限、3.9%+$0.40、每月 1/15 日打款 | docs.creem.io/merchant-of-record/supported-countries · finance/payout-accounts | 2026-12 |
 | Lemon Squeezy 停止新注册与停服日期 | 官方公告（2026-11-16 关闭注册，2027-03-31 停止收款） | 2026-12 |
