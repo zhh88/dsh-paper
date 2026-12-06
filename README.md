@@ -90,7 +90,7 @@ python -m unittest discover -s tests -v            # 38 项
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper audit --topic DIR \| --all` | 数字溯源审计：正文里的指标数字是否真在论文原文里 | 否 |
-| `dshpaper flywheel uid/capture/register/report` | 主键、证据快照、写库、链路查询 | `capture` 需联网 |
+| `dshpaper flywheel uid/capture/append/register/report` | 主键、证据快照、追加全文证据、写库、链路查询 | `capture` / `append` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
 
 每个子命令也能独立运行，参数定义只有一份：
@@ -188,9 +188,20 @@ python -m dshpaper audit --topic examples/sparse-to-complete --json
 | 结论 | 含义 | 是否阻断 |
 |---|---|---|
 | `exact` | 原文逐字存在 | 否 |
-| `embedded` | 存在，但排版上与邻列黏连（表格同格），列归属建议人工扫一眼 | 否 |
+| `embedded` | 存在，但排版上与邻列黏连（表格同格）。若能整行对齐，列归属由顺序背书 | 否 |
 | `derived` | 原文没有这个数，但能由原文两个数值相减精确复现（消融差值） | 取决于正文是否写出算式 |
 | `absent` | 找不到 | **是** |
+
+`embedded` 还分两种。原文里的表格是这样一个文本 run：
+
+```
+MeshAnything0.3270.1280.2640.110
+```
+
+数字之间没有分隔，单看无法判断哪个是 HD、哪个是 CD。但**顺序**是可比的：
+正文那一行若原样复现了 `0.3270.1280.2640.110`，列映射就不需要人猜。
+`audit` 会对每一行 Markdown 表格做这个串联比对，报 `NUMBERS_SEQUENCE_VERIFIED`。
+一篇 6 行表的文章因此从「24 个数字待人工确认」变成「22 个由顺序背书，剩 2 个在正文叙述里」。
 
 对 `absent` 的处理是这里唯一有争议的设计：消融表的差值通常是作者自己减出来的，
 直接判红会制造噪音；判绿又会放过编造。折中办法是**要求把算式写进正文**——
@@ -199,7 +210,27 @@ python -m dshpaper audit --topic examples/sparse-to-complete --json
 
 首次运行暴露的真实缺陷：`examples/sparse-to-complete` 的 37 个指标数字里，
 证据链可查 **4 个（11%）**——34 个 Table 1/2 数值只存在于一个从未入库的 PDF 里。
-把 arXiv 全文登记为第 5 份证据后，同一篇变成 **42/42（100%）**：29 精确 + 10 黏连 + 3 派生。
+`examples/nexus-mesh-diffusion` 更差：**2/30（7%）**。两篇在此前都是"四道门禁全绿"的状态。
+
+把 arXiv 全文登记为证据之后：
+
+| 论文 | 全文 | 指标数字 | 精确 | 黏连 | 派生 | 缺失 | 可查率 |
+|---|---|---|---|---|---|---|---|
+| sparse-to-complete | 3.87 MB | 42 | 29 | 10 | 3 | 0 | **100%** |
+| nexus-mesh-diffusion | 52.36 MB | 30 | 6 | 24 | 0 | 0 | **100%** |
+
+**为什么当初会漏**：`capture` 的 `--max-bytes` 默认 500 KB，而论文 PDF 是 4–50 MB；
+更糟的是超限时它只读前缀、照旧算哈希、照旧报 `ok` —— 一份 500 KB 的残片能在 `gate_1` 里自证清白。
+现在 `--max-bytes 0` 表示不限，超限记 `TRUNCATED` 且不写快照；补全文用 `flywheel append`，
+索引与哈希由代码排，不再手改 manifest：
+
+```bash
+python -m dshpaper flywheel append \
+  --manifest examples/<topic>/paper-manifest.json \
+  --evidence-dir agent/state/evidence/<paper_uid> \
+  --url "https://arxiv.org/pdf/XXXX.XXXXX" \
+  --license CC-BY-4.0 --license-source "arXiv abstract page"
+```
 
 PDF 文本提取不引入任何依赖：`dshpaper/pdftext.py` 用 `zlib` 解 FlateDecode 流，
 再把 TeX 为字距拆开的片段接回去（`(Captur)8(es)` → `Captures`）。子集字体（CID）解不出来的

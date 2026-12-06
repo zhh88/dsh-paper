@@ -56,6 +56,130 @@ def evidence_path(evidence_dir: str | Path, index: int) -> Path:
     return Path(evidence_dir) / f"evidence_{index}.bin"
 
 
+DEFAULT_MAX_BYTES = 500_000
+
+
+def _fetch(
+    url: str,
+    *,
+    timeout: int = 20,
+    max_bytes: int = 0,
+    opener=None,
+) -> tuple[bytes, dict, bool]:
+    """Download one URL. Returns (raw, meta, truncated).
+
+    `max_bytes=0` means no cap. The cap exists so a runaway HTML page cannot fill
+    the disk, but a *paper PDF* is 4–50 MB and used to be impossible to capture at
+    all — which is why every article's Table 1 numbers lived outside the evidence
+    chain. Truncation is now reported instead of silently hashing a prefix: a
+    partial snapshot that looks verified is worse than a missing one.
+    """
+    opener = opener or urllib.request.urlopen
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with opener(request, timeout=timeout) as response:
+        raw = response.read(max_bytes + 1) if max_bytes else response.read()
+        truncated = bool(max_bytes) and len(raw) > max_bytes
+        if truncated:
+            raw = raw[:max_bytes]
+        meta = {
+            "http_status": int(getattr(response, "status", 200)),
+            "final_url": response.geturl(),
+            "media_type": (response.headers.get("Content-Type", "") or "").split(";", 1)[0],
+            "etag": response.headers.get("ETag", "") or "",
+            "last_modified": response.headers.get("Last-Modified", "") or "",
+        }
+    return raw, meta, truncated
+
+
+def _record(evidence: dict, raw: bytes, meta: dict, digest: str) -> None:
+    now = utc_now_iso()
+    evidence.update(
+        content_hash=digest,
+        evidence_id=digest.split(":", 1)[-1][:16],
+        fetched_at=now,
+        verified_at=now,
+        **meta,
+    )
+    evidence.pop("capture_error", None)
+
+
+def cmd_append(args: argparse.Namespace) -> int:
+    """Add one URL as a new evidence item — full text, appended, hash recorded.
+
+    Editing manifests by hand is where the two previous PDF registrations went
+    wrong (hash written without the `sha256:` prefix, then sorted out of index
+    order so `evidence_4.bin` stopped matching its row). This is the same job with
+    the ordering and the hashing done by code.
+    """
+    manifest = load_manifest(args.manifest)
+    evidence_items = manifest.setdefault("evidence", [])
+    if any(str(e.get("source_url")) == args.url for e in evidence_items):
+        print(json.dumps({"status": "error", "reason": "EVIDENCE_ALREADY_PRESENT",
+                          "url": args.url}, ensure_ascii=False))
+        return 2
+
+    meta = {
+        "http_status": 200,
+        "final_url": args.url,
+        "media_type": args.media_type,
+        "etag": "",
+        "last_modified": "",
+    }
+    if getattr(args, "from_file", ""):
+        local = Path(args.from_file)
+        if not local.is_file():
+            print(json.dumps({"status": "error", "reason": "FROM_FILE_MISSING",
+                              "path": str(local)}, ensure_ascii=False))
+            return 3
+        raw = local.read_bytes()
+        meta["media_type"] = args.media_type or (
+            "application/pdf" if raw[:5] == b"%PDF-" else "application/octet-stream"
+        )
+        meta["acquired_by"] = "local-file"
+    else:
+        try:
+            raw, fetched, truncated = _fetch(args.url, timeout=args.timeout, max_bytes=0)
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+            print(json.dumps({"status": "error", "reason": f"{type(exc).__name__}: {exc}"},
+                             ensure_ascii=False))
+            return 3
+        if truncated:
+            print(json.dumps({"status": "error", "reason": "TRUNCATED"}, ensure_ascii=False))
+            return 3
+        meta.update(fetched)
+        meta["media_type"] = args.media_type or meta["media_type"] or "application/octet-stream"
+
+    index = len(evidence_items)
+    out_dir = Path(args.evidence_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    snapshot = evidence_path(out_dir, index)
+    snapshot.write_bytes(raw)
+    digest = sha256_file(snapshot)
+
+    entry = {
+        "source_url": args.url,
+        "media_type": args.media_type or meta["media_type"] or "application/octet-stream",
+        "license_spdx": args.license,
+        "license_source": args.license_source,
+        "http_status": meta["http_status"],
+        "final_url": meta["final_url"],
+        "etag": meta["etag"],
+        "last_modified": meta["last_modified"],
+    }
+    _record(entry, raw, meta, digest)
+    evidence_items.append(entry)
+    save_manifest(args.manifest, manifest)
+    print(json.dumps({
+        "status": "ok",
+        "index": index,
+        "evidence_id": entry["evidence_id"],
+        "content_hash": digest,
+        "bytes": len(raw),
+        "snapshot": str(snapshot),
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_uid(args: argparse.Namespace) -> int:
     manifest = load_manifest(args.manifest)
     expected = compute_paper_uid(manifest)
@@ -89,28 +213,21 @@ def cmd_capture(args: argparse.Namespace) -> int:
             item.update(status="error", error="INVALID_SOURCE_URL")
             captured.append(item)
             continue
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
-            with urllib.request.urlopen(request, timeout=args.timeout) as response:
-                raw = response.read(args.max_bytes)
-                snapshot = evidence_path(out_dir, index)
-                snapshot.write_bytes(raw)
-                digest = sha256_file(snapshot)
-                now = utc_now_iso()
-                evidence.update(
-                    content_hash=digest,
-                    http_status=int(response.status),
-                    final_url=response.geturl(),
-                    media_type=response.headers.get("Content-Type", "").split(";", 1)[0],
-                    etag=response.headers.get("ETag", ""),
-                    last_modified=response.headers.get("Last-Modified", ""),
-                    fetched_at=now,
-                    verified_at=now,
-                    evidence_id=digest.split(":", 1)[-1][:16],
+            raw, meta, truncated = _fetch(
+                url, timeout=args.timeout, max_bytes=args.max_bytes
+            )
+            if truncated:
+                raise ValueError(
+                    f"TRUNCATED: 超过 --max-bytes={args.max_bytes}，"
+                    "拒绝把半份快照当证据（用 0 表示不限）"
                 )
-                evidence.pop("capture_error", None)
-                item.update(status="ok", content_hash=digest, size=len(raw), snapshot=str(snapshot))
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+            snapshot = evidence_path(out_dir, index)
+            snapshot.write_bytes(raw)
+            digest = sha256_file(snapshot)
+            _record(evidence, raw, meta, digest)
+            item.update(status="ok", content_hash=digest, size=len(raw), snapshot=str(snapshot))
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             reason = getattr(exc, "code", None) or str(exc)
             evidence["content_hash"] = ""
             evidence["capture_error"] = f"{type(exc).__name__}: {reason}"
@@ -388,8 +505,27 @@ def register(sub) -> None:
     capture.add_argument("--manifest", required=True)
     capture.add_argument("--evidence-dir", required=True)
     capture.add_argument("--timeout", type=int, default=20)
-    capture.add_argument("--max-bytes", type=int, default=500_000)
+    capture.add_argument(
+        "--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
+        help="per-URL cap; 0 = unlimited (needed for a paper PDF). Over-limit is an error, not a silent truncation",
+    )
     capture.set_defaults(func=cmd_capture)
+
+    append = sub.add_parser(
+        "append", help="append one URL (e.g. the arXiv full-text PDF) as new evidence"
+    )
+    append.add_argument("--manifest", required=True)
+    append.add_argument("--evidence-dir", required=True)
+    append.add_argument("--url", required=True)
+    append.add_argument("--media-type", default="")
+    append.add_argument("--license", default="NOASSERTION", help="SPDX id of the *content*")
+    append.add_argument("--license-source", default="")
+    append.add_argument(
+        "--from-file", default="",
+        help="register bytes already on disk (e.g. a 52 MB PDF fetched by curl); skips the download",
+    )
+    append.add_argument("--timeout", type=int, default=120)
+    append.set_defaults(func=cmd_append)
 
     register_cmd = sub.add_parser("register", help="write flywheel tables from a manifest")
     register_cmd.add_argument("--manifest", required=True)

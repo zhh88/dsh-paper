@@ -5,7 +5,25 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`capture` 会静默截断并报成功**。`--max-bytes` 默认 500 KB，超出时只读前缀、照旧算哈希、
+  照旧返回 `status: ok` —— 一份 500 KB 的 PDF 残片能在 `gate_1` 里通过与自己比较而"自证清白"。
+  这正是"每篇论文的指标数字都不在证据链里"的机械原因：全文根本进不来，而进来的是半份还没人发现。
+  现在超限记 `TRUNCATED` 且不写快照（`--max-bytes 0` 表示不限）。
+
 ### Added
+
+- **表格行序核对**：`embedded`（数字与邻列黏连）不再只能"建议人工看"。
+  原文的表格在文本流里是一个 run（`MeshAnything0.3270.1280.2640.110`），
+  正文那一行若原样复现这个串联，列归属就由顺序背书，报 `NUMBERS_SEQUENCE_VERIFIED`。
+  nexus 的 6 行表因此从"24 个待人工确认"变成"22 个已背书，剩 2 个在正文叙述里"。
+- **`dshpaper flywheel append`**：把 arXiv 全文 PDF 作为一条新证据追加，快照命名、`sha256:` 前缀、
+  `evidence_id`、索引顺序全部由代码排。此前两次入库都是手改 manifest，
+  一次漏了 `sha256:` 前缀（`EVIDENCE_HASH_MISSING`），一次被 `sort_keys` 打乱索引
+  （`evidence_4.bin` 对不上第 4 行）。
+- **`tests/test_evidence_capture.py`**：7 项，含「超限必须报错且不落盘」「append 保持索引顺序」
+  「重复 URL 拒绝追加」。
 
 - **`dshpaper audit`：数字溯源审计**。四道门禁只证明「URL 取过、字节没变、许可证可解析」，
   从不读正文里的数字；`audit` 补这一半：抽取正文所有 ≥2 位小数字面量，逐个到证据快照里找，
@@ -13,7 +31,7 @@
   只有 `absent` 和「派生但没写算式」阻断。
   首次运行结果：`sparse-to-complete` 37 个指标数字里只有 4 个（11%）可查，
   34 个 Table 1/2 数值所在 PDF 从未入库；登记全文后该篇 **42/42（100%）**。
-  `nexus-mesh-diffusion` 至今 28/30 不可查，是当前最该补的一处。
+  `nexus-mesh-diffusion` 当时 28/30 不可查；补入 52.36 MB 全文后同样达到 **30/30**。
 - **`dshpaper/pdftext.py`：零依赖 PDF 文本提取**。`zlib` 解 FlateDecode 流 + 还原 TeX 字距拆分
   （`(Captur)8(es)` → `Captures`）。CID 子集字体解不出时返回 `FULLTEXT_UNREADABLE`，
   不把「解不出」静默算成「零命中」。

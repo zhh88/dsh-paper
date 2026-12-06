@@ -56,6 +56,30 @@ class TestPdfText(unittest.TestCase):
         self.assertFalse(pdftext.looks_textual("\x01\x02\x03" * 400))
 
 
+class TestTableSequence(unittest.TestCase):
+    """A glued run proves order, not just presence — that is what pins the columns."""
+
+    BODY = (
+        "| 方法 | Objaverse HD | Objaverse CD | Toys4K HD |\n"
+        "|---|---|---|---|\n"
+        "| MeshAnything | 0.327 | 0.128 | 0.264 |\n"
+        "| BPT | 0.126 | 0.043 | 0.091 |\n"
+    )
+
+    def test_same_order_is_verified(self):
+        corpus = "MeshAnything0.3270.1280.264 and BPT0.1260.0430.091"
+        rows = audit.sequence_verified(self.BODY, corpus)
+        self.assertEqual([label for label, _ in rows], ["MeshAnything", "BPT"])
+
+    def test_swapped_order_is_not_verified(self):
+        corpus = "MeshAnything0.1280.327"
+        self.assertEqual(audit.sequence_verified(self.BODY, corpus), [])
+
+    def test_only_present_row_is_verified(self):
+        rows = audit.sequence_verified(self.BODY, "MeshAnything0.3270.1280.264")
+        self.assertEqual([label for label, _ in rows], ["MeshAnything"])
+
+
 class TestDerivation(unittest.TestCase):
     def test_explains_an_ablation_delta(self):
         source = {"20.360", "18.522"}

@@ -145,6 +145,37 @@ def find_derivation(source_numbers: set[str], value: str) -> str | None:
     return None
 
 
+def table_rows(body: str) -> list[tuple[str, list[str]]]:
+    """Numeric table rows from the Markdown body: (first cell, numbers in order)."""
+    rows: list[tuple[str, list[str]]] = []
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|") or stripped.count("|") < 4:
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        numbers: list[str] = []
+        for cell in cells[1:]:
+            numbers.extend(PRECISE_NUMBER.findall(cell))
+        if len(numbers) >= 3:
+            rows.append((cells[0].strip("* ") or "?", numbers))
+    return rows
+
+
+def sequence_verified(body: str, corpus: str) -> list[tuple[str, list[str]]]:
+    """Rows whose values appear in the source as one unbroken run, in the same order.
+
+    A table typeset as `MeshAnything0.3270.1280.2640.110` proves more than "these
+    digits exist somewhere": it proves the order. If the article's row reproduces
+    that run, the column mapping is not a guess. This is the only cheap way to
+    check a transcription without a PDF layout engine.
+    """
+    verified: list[tuple[str, list[str]]] = []
+    for label, numbers in table_rows(body):
+        if "".join(numbers) in corpus:
+            verified.append((label, numbers))
+    return verified
+
+
 def _formula_in_body(body: str, formula: str) -> bool:
     """A derivation is only checkable by the reader if the subtraction is printed."""
     operands = formula.split(" = ")[0]
@@ -180,6 +211,10 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
     embedded = [n for n in precise if kinds[n] == "embedded"]
     derived = [n for n in precise if kinds[n] == "derived"]
     untraceable = [n for n in precise if kinds[n] == "absent"]
+    literal_corpus = pdftext.literal_text(blob) if blob else ""
+    verified_rows = sequence_verified(body, literal_corpus)
+    covered = {n for _label, numbers in verified_rows for n in numbers}
+    embedded_unverified = [n for n in embedded if n not in covered]
     declared = meta.get("metric_literals") or []
     if isinstance(declared, str):
         declared = [declared]
@@ -220,10 +255,26 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
             + "、".join(untraceable[:5])
         )
     if embedded:
-        notes.append(
-            f"NUMBERS_EMBEDDED: {len(embedded)} 个数字在论文里与邻列黏连（表格同格排版），"
-            "值确实来自原文，列归属建议人工扫一眼"
-        )
+        if verified_rows and not embedded_unverified:
+            total = sum(len(numbers) for _label, numbers in verified_rows)
+            notes.append(
+                f"NUMBERS_SEQUENCE_VERIFIED: {len(verified_rows)} 行表格 / {total} 个数字，"
+                "与原文排版序列逐位一致（列归属已被顺序背书），"
+                f"如 {verified_rows[0][0]}"
+            )
+        else:
+            backed = sum(1 for n in embedded if n in covered)
+            if verified_rows:
+                notes.append(
+                    f"NUMBERS_EMBEDDED: 黏连 {len(embedded)} 个，其中 {backed} 个由 "
+                    f"{len(verified_rows)} 行表格顺序背书，剩 {len(embedded_unverified)} 个在正文叙述里"
+                    "（无整行可对），列归属建议人工扫一眼"
+                )
+            else:
+                notes.append(
+                    f"NUMBERS_EMBEDDED: 黏连 {len(embedded)} 个，正文没有可对齐的整行表格，"
+                    "列归属建议人工扫一眼"
+                )
     unannotated = {
         k: v for k, v in derivations.items() if not _formula_in_body(body, v)
     }
@@ -238,10 +289,17 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
             "读者无法复核：" + "; ".join(f"{k} ← {v}" for k, v in sorted(unannotated.items())[:3])
         )
     if declared_but_unstored:
-        findings.append(
-            f"DECLARED_WITHOUT_SOURCE: metric_literals 里 {len(declared_but_unstored)} 个值在快照中找不到："
-            + "、".join(str(x) for x in declared_but_unstored[:5])
-        )
+        if not manifest_path.exists():
+            findings.append(
+                f"NOT_IN_PIPELINE: 没有 paper-manifest.json，从未进入证据链；"
+                f"却声明了 {len(declared_but_unstored)} 个指标值（"
+                + "、".join(str(x) for x in declared_but_unstored[:3]) + "）无任何快照可对"
+            )
+        else:
+            findings.append(
+                f"DECLARED_WITHOUT_SOURCE: metric_literals 里 {len(declared_but_unstored)} 个值在快照中找不到："
+                + "、".join(str(x) for x in declared_but_unstored[:5])
+            )
     if placeholders:
         findings.append(f"PLACEHOLDER: 正文残留 {placeholders} 处待填标记")
     if not test_src.count("assert"):
@@ -264,6 +322,9 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
             "precise_total": len(precise),
             "exact": len(exact),
             "embedded": len(embedded),
+            "embedded_unverified": len(embedded_unverified),
+            "verified_rows": [{"row": label, "values": len(numbers)}
+                              for label, numbers in verified_rows],
             "derived": len(derived),
             "derivations": derivations,
             "traceable": len(exact) + len(embedded) + len(derived),
