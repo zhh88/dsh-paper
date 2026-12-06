@@ -6,7 +6,7 @@
 ## 1. 环境
 
 ```bash
-python --version          # 需要 3.9+
+python --version          # 需要 3.10+
 python -m unittest discover -s tests -v
 ```
 

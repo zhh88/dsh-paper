@@ -22,9 +22,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: build
+  publish:
+    name: build & deploy
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.pages.outputs.base_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,34 +35,49 @@ jobs:
         with:
           python-version: "3.11"
 
-      # enablement: true —— 仓库若还没开 Pages，让本工作流自己开，
-      # 免得先去 Settings 里点一次。
+      # GITHUB_TOKEN 无权创建 Pages 站点（Resource not accessible by integration），
+      # 所以这里只探测状态：没开就跳过部署，并留一条可点击的提示，而不是甩个红叉。
+      - name: Probe Pages status
+        id: probe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          code=$(curl -s -o /tmp/pages.json -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/pages")
+          echo "Pages API -> HTTP $code"
+          if [ "$code" = "200" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Pages 尚未启用::打开 ${{ github.server_url }}/${{ github.repository }}/settings/pages ，把 Source 设为 GitHub Actions；本工作流下次运行即会自动发布。"
+          fi
+
       - name: Configure Pages
         id: pages
+        if: steps.probe.outputs.enabled == 'true'
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
-      # 构建 + 验收，验收不过就不发布
+      # 构建 + 验收不依赖 Pages 是否开启：站点坏了要在这里就红，而不是等部署
       - name: Build and verify the site
         run: |
-          python -m dshpaper site build --site-root site \
-            --base-url "${{ steps.pages.outputs.base_url }}"
+          BASE="${{ steps.pages.outputs.base_url }}"
+          if [ -z "$BASE" ]; then
+            OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr 'A-Z' 'a-z')
+            BASE="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          fi
+          echo "base_url=$BASE"
+          python -m dshpaper site build --site-root site --base-url "$BASE"
           python -m dshpaper site verify --site-root site
 
       - name: Upload Pages artifact
+        if: steps.probe.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site/public
 
-  deploy:
-    name: deploy
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.probe.outputs.enabled == 'true'
         uses: actions/deploy-pages@v4

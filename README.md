@@ -45,7 +45,7 @@ cd dsh-paper
 python -m dshpaper --help
 ```
 
-只要 Python 3.9+，没有任何 `pip install`。
+只要 Python 3.10+，没有任何 `pip install`。
 
 ```bash
 # 1) 结构验收：三个内置样例，纯离线

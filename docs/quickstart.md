@@ -1,6 +1,6 @@
 # 快速开始：从零到一篇过门禁的论文
 
-前置：Python 3.9+。不需要 `pip install` 任何东西，不需要云 API key。
+前置：Python 3.10+。不需要 `pip install` 任何东西，不需要云 API key。
 
 ## 0. 拿到仓库并自检
 
