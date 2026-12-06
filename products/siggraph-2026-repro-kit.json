@@ -1,0 +1,16 @@
+{
+  "slug": "siggraph-2026-repro-kit",
+  "title": "SIGGRAPH 2026 复现工具包 · 第 1 辑",
+  "subtitle": "两篇论文的深度拆解、零依赖复现代码，以及正文里每一个数字的出处。",
+  "papers": [
+    "nexus-mesh-diffusion",
+    "sparse-to-complete"
+  ],
+  "price_usd": 29,
+  "compare_at_usd": 38,
+  "license": {
+    "grant": "personal-research",
+    "text": "个人研究与学习使用；可引用结论并注明来源；不得转售、不得公开再分发源文件。"
+  },
+  "notes": "合集存在的理由不是内容变便宜，是获客只付一次。两篇单买 $38，本包 $29。"
+}

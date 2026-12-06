@@ -185,13 +185,13 @@ def _formula_in_body(body: str, formula: str) -> bool:
 
 
 def effort_of(manifest: dict, prose_lines: int, repro_lines: int, test_lines: int) -> dict:
-    """Two kinds of effort, kept apart on purpose.
+    """Three kinds of cost, kept apart on purpose.
 
     `measured` is what a machine counted. `declared` is what the author says about
     their own hours — a *range*, because a point estimate would claim a precision
-    nobody has, and because the range is what survives scrutiny.
+    nobody has. `compute` is token spend, which is real but tiny next to labor.
 
-    Mixing the two is exactly how `cost_usd = 0` happened: the field measured token
+    Mixing them is exactly how `cost_usd = 0` happened: the field measured token
     spend, then reported that number as the cost of the article.
     """
     declared = manifest.get("effort") or {}
@@ -202,40 +202,99 @@ def effort_of(manifest: dict, prose_lines: int, repro_lines: int, test_lines: in
         "test_lines": test_lines,
     }
     measured["artifact_lines"] = prose_lines + repro_lines + test_lines
+
     low, high = declared.get("human_hours_low"), declared.get("human_hours_high")
     human = None
     if isinstance(low, (int, float)) and isinstance(high, (int, float)) and high >= low > 0:
+        rate = declared.get("hourly_rate")
         human = {
             "hours_low": float(low),
             "hours_high": float(high),
+            "hourly_rate": float(rate) if isinstance(rate, (int, float)) and rate > 0 else 0.0,
             "basis": str(declared.get("basis") or ""),
             "source": str(declared.get("source") or "self_reported"),
         }
-    return {"measured": measured, "declared": human}
+
+    raw = declared.get("compute") or manuscript_compute(manifest) or {}
+    tin, tout = raw.get("tokens_in"), raw.get("tokens_out")
+    compute = None
+    if isinstance(tin, (int, float)) and isinstance(tout, (int, float)) and (tin > 0 or tout > 0):
+        compute = {
+            "tokens_in": int(tin),
+            "tokens_out": int(tout),
+            "price_in_per_mtok": float(raw.get("price_in_per_mtok") or 0),
+            "price_out_per_mtok": float(raw.get("price_out_per_mtok") or 0),
+            "source": str(raw.get("source") or "estimated"),
+            "basis": str(raw.get("basis") or ""),
+        }
+    return {"measured": measured, "declared": human, "compute": compute}
+
+
+def manuscript_compute(manifest: dict) -> dict:
+    """Accept the token block at top level too, for manifests written before 1.1."""
+    return manifest.get("compute") or {}
 
 
 def economics(row: dict, hourly_rate: float, platform: str, batch: int = 20) -> dict:
-    """Hours become money only when the caller supplies the rate.
+    """Hours and tokens become money only when a rate is known.
 
     There is no default wage baked in here, deliberately: the author's hour is
     worth whatever they could earn doing something else, and this module has no
     way to know that. A hard-coded $50/h would be the same class of bug as the
     hard-coded `1080p / 30 FPS` rubric — a constant that happens to fit one case
     and quietly lies about the rest.
+
+    The rate comes from `--hourly-rate` first, then `effort.hourly_rate` in the
+    manifest. Token cost needs no rate, so it is reported either way.
     """
     human = row["effort"]["declared"]
+    compute = row["effort"].get("compute")
     pricing = row.get("pricing") or {}
     price = pricing.get(platform) if isinstance(pricing, dict) else pricing
-    out: dict = {"hourly_rate": hourly_rate, "platform": platform, "price": price}
-    if human is None:
+
+    declared_rate = (human or {}).get("hourly_rate") or 0.0
+    rate = hourly_rate if hourly_rate > 0 else float(declared_rate)
+
+    out: dict = {"hourly_rate": rate, "platform": platform, "price": price}
+
+    token_cost = 0.0
+    if compute:
+        token_cost = round(
+            compute["tokens_in"] / 1_000_000 * compute["price_in_per_mtok"]
+            + compute["tokens_out"] / 1_000_000 * compute["price_out_per_mtok"],
+            2,
+        )
+        out["token_cost"] = token_cost
+        out["tokens_in"] = compute["tokens_in"]
+        out["tokens_out"] = compute["tokens_out"]
+        out["token_source"] = compute["source"]
+
+    if human is None and not compute:
         out["status"] = "EFFORT_NOT_DECLARED"
         return out
-    out["hours"] = [human["hours_low"], human["hours_high"]]
-    if hourly_rate <= 0:
-        out["status"] = "RATE_NOT_GIVEN"
+    if human is not None:
+        out["hours"] = [human["hours_low"], human["hours_high"]]
+
+    if rate <= 0:
+        # No rate: report the token bill, refuse to invent a wage.
+        out["status"] = "RATE_NOT_GIVEN" if not compute else "TOKEN_ONLY"
+        if compute:
+            out["cost_low"] = out["cost_high"] = token_cost
         return out
-    out["cost_low"] = round(human["hours_low"] * hourly_rate, 2)
-    out["cost_high"] = round(human["hours_high"] * hourly_rate, 2)
+
+    if human is None:
+        out["cost_low"] = out["cost_high"] = token_cost
+        out["status"] = "TOKEN_ONLY"
+    else:
+        out["labor_low"] = round(human["hours_low"] * rate, 2)
+        out["labor_high"] = round(human["hours_high"] * rate, 2)
+        out["cost_low"] = round(out["labor_low"] + token_cost, 2)
+        out["cost_high"] = round(out["labor_high"] + token_cost, 2)
+        # Share of cost that is machine, not human. This is the number that says
+        # whether "AI wrote it" is even the right story about the price.
+        out["token_share"] = round(token_cost / out["cost_high"], 3) if out["cost_high"] else 0.0
+        out["status"] = "OK"
+
     # The ladder is the useful part: it answers "how many sales at each price"
     # before anyone commits to a price. A price chosen first and justified later
     # is how products end up needing 200 sales to cover one article.
@@ -245,13 +304,12 @@ def economics(row: dict, hourly_rate: float, platform: str, batch: int = 20) -> 
         if take_home(price_point, platform, batch)["net"] > 0
     }
     if not price:
-        out["status"] = "NO_PRICE"
+        out["status"] = out["status"] if out["status"] != "OK" else "NO_PRICE"
         return out
     net = take_home(float(price), platform, batch)["net"]
     out["net_per_unit"] = net
     # Conservative on purpose: the expensive end of the estimate must still repay.
     out["units_to_break_even"] = math.ceil(out["cost_high"] / net) if net > 0 else None
-    out["status"] = "OK"
     return out
 
 
@@ -457,13 +515,15 @@ def summarize(rows: list[dict], econ: list[dict] | None = None) -> dict:
         "hours_high": round(sum(d["hours_high"] for d in declared), 1) if declared else None,
     }
     if econ:
-        costs = [e for e in econ if e.get("status") in ("OK", "NO_PRICE")]
+        costs = [e for e in econ if e.get("cost_high") is not None]
         out["cost_low"] = round(sum(e["cost_low"] for e in costs), 2) if costs else None
         out["cost_high"] = round(sum(e["cost_high"] for e in costs), 2) if costs else None
-        priced = [e for e in econ if e.get("status") == "OK"]
+        token = [e for e in econ if e.get("token_cost")]
+        out["token_cost"] = round(sum(e["token_cost"] for e in token), 2) if token else None
+        priced = [e for e in econ if e.get("units_to_break_even") is not None]
         out["papers_priced"] = len(priced)
         out["units_to_break_even"] = (
-            sum(e["units_to_break_even"] or 0 for e in priced) if priced else None
+            sum(e["units_to_break_even"] for e in priced) if priced else None
         )
     return out
 
@@ -506,27 +566,49 @@ def _effort_lines(effort: dict, econ: dict | None) -> list[str]:
     d = effort["declared"]
     if d is None:
         lines.append("  人力投入   未声明（manifest 缺 effort 字段）")
-        return lines
-    lines.append(
-        f"  人力投入   自报 {d['hours_low']:g}–{d['hours_high']:g} 小时"
-        f"（{d['source']}）" + (f"；依据：{d['basis']}" if d["basis"] else "")
-    )
+    else:
+        rate_txt = f"，按 ${d['hourly_rate']:g}/h" if d["hourly_rate"] > 0 else ""
+        basis = f"；依据：{d['basis']}" if d["basis"] else ""
+        lines.append(
+            f"  人力投入   自报 {d['hours_low']:g}–{d['hours_high']:g} 小时"
+            f"{rate_txt}（{d['source']}）{basis}"
+        )
+    c = effort.get("compute")
+    if c:
+        lines.append(
+            f"  算力投入   {c['tokens_in'] / 1e6:.2f}M in / {c['tokens_out'] / 1e6:.2f}M out "
+            f"@ ${c['price_in_per_mtok']:g}/${c['price_out_per_mtok']:g} 每 Mtok"
+            f"（{c['source']}）"
+        )
+    else:
+        lines.append("  算力投入   未记录 token")
     if econ is None:
         return lines
+
     status = econ.get("status")
     if status == "RATE_NOT_GIVEN":
-        lines.append("  折算成本   未给时薪（--hourly-rate），只报人时不折钱")
-    elif status == "NO_PRICE":
+        lines.append("  折算成本   未给时薪（--hourly-rate 或 effort.hourly_rate），只报人时")
+        return lines
+    if econ.get("labor_high") is not None:
         lines.append(
-            f"  折算成本   按 ${econ['hourly_rate']:g}/h 折 ${econ['cost_low']:,.0f}–"
-            f"${econ['cost_high']:,.0f}；但 manifest 未定价，无法算回本单量"
+            f"  折算成本   人力 ${econ['labor_low']:,.0f}–${econ['labor_high']:,.0f} + 算力 "
+            f"${econ.get('token_cost', 0):,.2f} = ${econ['cost_low']:,.0f}–"
+            f"${econ['cost_high']:,.0f}（${econ['hourly_rate']:g}/h）"
         )
-        lines.append("  回本单量   " + _ladder_line(econ))
-    elif status == "OK":
+        if econ.get("token_cost"):
+            lines.append(
+                f"  算力占比   {econ['token_share'] * 100:.1f}% —— 成本几乎全在人，不在 token"
+            )
+    elif econ.get("token_cost"):
         lines.append(
-            f"  折算成本   按 ${econ['hourly_rate']:g}/h 折 ${econ['cost_low']:,.0f}–"
-            f"${econ['cost_high']:,.0f}"
+            f"  折算成本   仅算力 ${econ['token_cost']:,.2f}（人力未声明或未给时薪）"
         )
+
+    if not econ.get("ladder"):
+        return lines
+    if status == "NO_PRICE":
+        lines.append("  回本单量   manifest 未定价；" + _ladder_line(econ))
+    elif econ.get("net_per_unit"):
         lines.append(
             f"  回本单量   定价 ${econ['price']:g}（{econ['platform']} 净 "
             f"${econ['net_per_unit']:.2f}/单）→ 需 {econ['units_to_break_even']} 单"
@@ -555,7 +637,8 @@ def main(argv: list[str] | None = None) -> int:
         "--hourly-rate",
         type=float,
         default=0.0,
-        help="what one hour of your time is worth (default 0 = report hours only, no money)",
+        help="override the rate in manifest effort.hourly_rate; 0 = use the manifest, "
+             "and if that is absent too, report hours without converting to money",
     )
     parser.add_argument("--platform", default="creem", choices=["creem", "gumroad"])
     parser.add_argument("--batch", type=int, default=20, help="units per payout, for fee amortization")
@@ -586,11 +669,21 @@ def main(argv: list[str] | None = None) -> int:
             if s["score_distinct"] <= 1 and len(s["score_values"]) > 1:
                 print("  注意：多篇自评分完全相同 —— 该标量没有区分度，不能当质量指标用。")
             if s.get("hours_low") is not None:
-                total = f"人力合计 {s['hours_low']:g}–{s['hours_high']:g} 小时（{s['papers_with_effort']} 篇已声明）"
-                if s.get("cost_high") is not None:
-                    total += f"，按 ${args.hourly_rate:g}/h 折 ${s['cost_low']:,.0f}–${s['cost_high']:,.0f}"
+                rate = next((e["hourly_rate"] for e in econ if e.get("hourly_rate")), 0.0)
+                total = (
+                    f"人力合计 {s['hours_low']:g}–{s['hours_high']:g} 小时"
+                    f"（{s['papers_with_effort']} 篇已声明）"
+                )
+                if s.get("cost_high") is not None and rate:
+                    total += (
+                        f" + 算力 ${s.get('token_cost') or 0:,.2f}"
+                        f" = ${s['cost_low']:,.0f}–${s['cost_high']:,.0f}（${rate:g}/h）"
+                    )
                 if s.get("units_to_break_even") is not None:
-                    total += f"；已定价的 {s['papers_priced']} 篇合计需 {s['units_to_break_even']} 单回本"
+                    total += (
+                        f"；已定价的 {s['papers_priced']} 篇合计需 "
+                        f"{s['units_to_break_even']} 单回本"
+                    )
                 print(total)
 
     if args.out:

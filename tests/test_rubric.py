@@ -14,7 +14,7 @@ EXAMPLES = ROOT / "examples"
 class TestRubric(unittest.TestCase):
     def test_rule_counts_per_discipline(self):
         """The three shipped examples must keep their historical counts."""
-        expected = {"vio-fusion": 23, "gaussian-splatting": 24, "nexus-mesh-diffusion": 26}
+        expected = {"vio-fusion": 23, "sparse-to-complete": 24, "nexus-mesh-diffusion": 26}
         for slug, count in expected.items():
             rep = rubric.evaluate(EXAMPLES / slug)
             self.assertEqual(len(rep.results), count, f"{slug} 规则数变了")

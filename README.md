@@ -52,8 +52,8 @@ python -m dshpaper --help
 ```bash
 # 1) 结构验收：三个内置样例，纯离线
 python -m dshpaper check --topic examples/vio-fusion            # 23 项
-python -m dshpaper check --topic examples/gaussian-splatting    # 24 项
 python -m dshpaper check --topic examples/nexus-mesh-diffusion  # 26 项
+python -m dshpaper check --topic examples/sparse-to-complete    # 24 项
 
 # 2) 四道门禁 + 写入飞轮
 python -m dshpaper verify \
@@ -90,6 +90,7 @@ python -m unittest discover -s tests -v            # 38 项
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper audit --topic DIR \| --all` | 数字溯源审计：正文里的指标数字是否真在论文原文里 | 否 |
+| `dshpaper package --bundle products/X.json` | 打包成可售合集（含可售性拒绝检查） | 否 |
 | `dshpaper flywheel uid/capture/append/register/report` | 主键、证据快照、追加全文证据、写库、链路查询 | `capture` / `append` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
 
@@ -263,22 +264,62 @@ python -m dshpaper audit --all                      # 不给就只报人时
 **时薪没有默认值，这是故意的。** 你的时间值多少钱，这个工具无从知道；写死一个 `$50/h`
 就是重犯 rubric 里硬编码 `1080p / 30 FPS` 的错——一个恰好对某一种情况成立的常数，其余情况全在撒谎。
 
-跑出来的真实结果：
+跑出来的真实结果（时薪 $10，token 按 $0.5/M in、$2/M out）：
 
-| 论文 | 产物行数 | 人时（自报） | 成本 @$50/h | $9 回本 | $19 回本 | $49 回本 |
-|---|---|---|---|---|---|---|
-| nexus-mesh-diffusion | 555 | 6–11 h | $300–550 | 70 单 | 32 单 | 12 单 |
-| sparse-to-complete | 750 | 8–14 h | $400–700 | 89 单 | 40 单 | 16 单 |
-| **合计** | 1305 | **14–25 h** | **$700–1250** | — | **72 单** | — |
+| 论文 | 产物行数 | 人时（自报） | 算力 | 成本 | $9 | $19 | $49 |
+|---|---|---|---|---|---|---|---|
+| nexus-mesh-diffusion | 555 | 6–11 h | $3.90 | $64–114 | 15 单 | 7 单 | 3 单 |
+| sparse-to-complete | 750 | 8–14 h | $6.20 | $86–146 | 19 单 | 9 单 | 4 单 |
+| **合计** | 1305 | **14–25 h** | **$10.10** | **$150–260** | — | **16 单** | — |
 
 回本单量一律取**成本上限**（保守），净单价按 `distribute` 的费率表算（含平台抽成与出款摊销）。
 
-这张表的价值在于它能证伪：**在这个成本结构下，$9 档单篇零售需要 70–89 单，
-按 1% 转化要 7000+ 阅读——对"复现一篇 SIGGRAPH 论文"这种极小众需求，基本不可达。**
-$19 档要 32–40 单，勉强，前提是有渠道。$49 档要 12–16 单，最现实，但要求读者是研究组或团队。
-结论指向的不是"再写 50 篇"，而是**合集/订阅（摊薄获客）或 B2B（提高单价）**。
+三个结论，按重要性排：
+
+1. **token 占成本的 3.4–4.2%。** 即使把 token 估算放大五倍，它仍是"零头"。
+   "这东西是 AI 写的所以应该很便宜"这个直觉，在成本表上是错的：便宜的是算力，贵的是判断。
+2. **结论对时薪极其敏感。** 同一批内容，按 $50/h 算是 72 单回本，按 $10/h 算是 16 单——
+   差 4.5 倍。所以时薪必须是 manifest 里显式声明的假设，不能藏在代码里。
+3. **$9 档依旧不成立。** 19 单/篇意味着按 1% 转化要 1900 阅读/篇；这对"复现一篇 SIGGRAPH
+   论文"的极小众需求仍然偏高。$19 档 9 单、$49 档 4 单，更现实。
+
+结论指向的不是"再写 50 篇"，而是**合集（获客只付一次）或 B2B（提高单价）**——见 5.3。
 
 `effort` 缺失时审计报 `EFFORT_NOT_DECLARED` 并阻断——**没有声明人力，就不能声称成本已被度量。**
+
+### 5.3 打包：卖的是分析，不是论文
+
+`dshpaper package` 把若干篇打成一个可售卖的合集：
+
+```bash
+python -m dshpaper package --bundle products/siggraph-2026-repro-kit.json
+```
+
+产物是 `dist/<slug>/` 加一个 zip，里面是文章、复现代码、自绘 SVG、证据收据、审计报告、哈希清单。
+
+**它首先是拒绝器。** 以下任一情况直接拒绝打包，不是警告：
+
+| 拒绝原因 | 为什么 |
+|---|---|
+| `含论文 PDF / 位图` | 转售别人的原件是侵权，不是"方便买家" |
+| `指标数字可查率 < 100%` | 无法溯源的数字不能拿来卖钱 |
+| `缺 repro_minimal.py` | 买家拿不到可跑的东西，就只是一篇文章 |
+| `没有 effort 声明` | 无法计算成本，也就无法定价 |
+| `输出目录已存在` | 打包工具不替你删文件 |
+
+证据以 `URL + SHA-256 + 许可证` 的形式随包（`evidence/*.json`），买家自己下载、自己算哈希。
+这样既绕开了"再分发论文"的版权问题，又比"相信我"强：**可核验，但不侵权。**
+
+许可被拆成两层，这是必须说清的地方：
+
+- **本包授予买家的**：自写分析、自绘 SVG、自写代码——由 `license.grant` 声明
+- **论文原始许可**：只作为引用边界告知买家。`CC-BY-4.0` 的允许商用，arXiv 默认许可的不能
+
+合集定价 29 美元（单篇 19，省 24%），到手 27.12，**10 单回本**——比两篇分开卖要 16 单少 6 单。
+省下来的不是内容成本，是获客成本：一个读者只付一次转化。
+
+已实测：解压后 `cd repro/<slug> && python repro_minimal.py && python -m unittest discover -s tests`
+全部通过，不需要任何第三方依赖。
 
 ## 6. paper_uid：每篇论文一个主键
 
@@ -337,10 +378,10 @@ dsh-paper/
 │   ├── watch.py              无 RSS 页面变更监测
 │   ├── cli.py                统一入口
 │   └── site/                 静态站点：build / verify / import / dark-svg
-├── examples/                 三个可运行样例（配准 / 渲染 / 生成）
+├── examples/                 三个可运行样例（配准 / 生成 / 渲染）
 │   ├── vio-fusion/           配准类：逆变换真值 + 残差噪声分离
-│   ├── gaussian-splatting/   渲染类：指标 + 硬件前提
-│   └── nexus-mesh-diffusion/ 生成类：无官方代码的机制复现
+│   ├── nexus-mesh-diffusion/ 生成类：无官方代码的机制复现
+│   └── sparse-to-complete/   渲染类：轨迹规划 + 数字逐条溯源
 ├── site/                     content（Markdown 主权）+ assets + public（构建产物）
 ├── docs/                     架构、契约、门禁、飞轮、数据源、分发、Agent
 ├── templates/                顶刊拆解长文模板

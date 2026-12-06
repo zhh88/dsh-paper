@@ -39,11 +39,11 @@ jobs:
       - name: Unit tests (offline)
         run: python -m unittest discover -s tests -v
 
-      - name: Structural acceptance — three examples
+      - name: Structural acceptance — every example
         run: |
           python -m dshpaper check --topic examples/vio-fusion
-          python -m dshpaper check --topic examples/gaussian-splatting
           python -m dshpaper check --topic examples/nexus-mesh-diffusion
+          python -m dshpaper check --topic examples/sparse-to-complete
 
       - name: Four deterministic gates + flywheel
         env:

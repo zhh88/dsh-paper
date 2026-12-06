@@ -225,5 +225,59 @@ class TestEconomics(unittest.TestCase):
         self.assertEqual(econ["status"], "EFFORT_NOT_DECLARED")
 
 
+class TestCompute(unittest.TestCase):
+    """Token spend is real, tiny, and must never hide inside the labor number."""
+
+    def _manifest(self, rate=10):
+        return {
+            "effort": {
+                "human_hours_low": 8,
+                "human_hours_high": 14,
+                "hourly_rate": rate,
+                "compute": {
+                    "tokens_in": 8_000_000,
+                    "tokens_out": 1_100_000,
+                    "price_in_per_mtok": 0.5,
+                    "price_out_per_mtok": 2.0,
+                },
+            },
+            "pricing": {"creem": 19},
+        }
+
+    def test_rate_falls_back_to_the_manifest(self):
+        row = {"effort": audit.effort_of(self._manifest(), 1, 1, 1), "pricing": {"creem": 19}}
+        econ = audit.economics(row, hourly_rate=0.0, platform="creem")
+        self.assertEqual(econ["hourly_rate"], 10)
+        self.assertEqual(econ["labor_high"], 140.0)
+
+    def test_cli_rate_overrides_the_manifest(self):
+        row = {"effort": audit.effort_of(self._manifest(), 1, 1, 1), "pricing": {"creem": 19}}
+        econ = audit.economics(row, hourly_rate=50.0, platform="creem")
+        self.assertEqual(econ["hourly_rate"], 50)
+        self.assertEqual(econ["labor_high"], 700.0)
+
+    def test_token_cost_is_computed_independently_of_labor(self):
+        row = {"effort": audit.effort_of(self._manifest(), 1, 1, 1), "pricing": {"creem": 19}}
+        econ = audit.economics(row, hourly_rate=10.0, platform="creem")
+        # 8.0M * 0.5 + 1.1M * 2.0 = 4.0 + 2.2
+        self.assertEqual(econ["token_cost"], 6.2)
+        self.assertEqual(econ["cost_high"], 146.2)
+        self.assertLess(econ["token_share"], 0.10)
+
+    def test_token_only_when_no_wage_is_known(self):
+        row = {
+            "effort": audit.effort_of(
+                {"effort": {"human_hours_low": 0, "human_hours_high": 0,
+                            "compute": {"tokens_in": 1_000_000, "tokens_out": 0,
+                                        "price_in_per_mtok": 1.0, "price_out_per_mtok": 0}}},
+                1, 1, 1,
+            ),
+            "pricing": {"creem": 19},
+        }
+        econ = audit.economics(row, hourly_rate=0.0, platform="creem")
+        self.assertEqual(econ["status"], "TOKEN_ONLY")
+        self.assertEqual(econ["cost_high"], 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

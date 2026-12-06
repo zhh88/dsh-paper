@@ -6,6 +6,15 @@
   "duration_ms": 545,
   "effort": {
     "basis": "按每 100 行产物约 1 人时（555 行 → 约 5.5h）加证据核验与 52.36MB 全文下载重试；估算规则，非测量值",
+    "compute": {
+      "basis": "按会话轮次 × 平均上下文长度估算，非运行时上报；误差可达数倍，但 token 占总成本个位数百分比，不影响定价结论",
+      "price_in_per_mtok": 0.5,
+      "price_out_per_mtok": 2.0,
+      "source": "estimated",
+      "tokens_in": 5000000,
+      "tokens_out": 700000
+    },
+    "hourly_rate": 10,
     "human_hours_high": 11,
     "human_hours_low": 6,
     "source": "self_reported"

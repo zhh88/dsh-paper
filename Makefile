@@ -2,7 +2,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help test demo audit money verify report site all clean
+.PHONY: help test demo audit money package verify report site all clean
 
 help:  ## show this help
 	@echo "dsh-paper targets:"
@@ -10,6 +10,7 @@ help:  ## show this help
 	@echo "  make demo      structural check of every example"
 	@echo "  make audit     numeric provenance audit for every example"
 	@echo "  make money     cost and break-even units (use: make money RATE=50)"
+	@echo "  make package   build the sellable bundle into dist/"
 	@echo "  make verify    run the four gates for the nexus example"
 	@echo "  make report    print the flywheel state of that paper"
 	@echo "  make site      build and verify the static site"
@@ -20,7 +21,6 @@ test:  ## offline unit tests
 
 demo:  ## structural acceptance for every example
 	$(PY) -m dshpaper check --topic examples/vio-fusion
-	$(PY) -m dshpaper check --topic examples/gaussian-splatting
 	$(PY) -m dshpaper check --topic examples/nexus-mesh-diffusion
 	$(PY) -m dshpaper check --topic examples/sparse-to-complete
 
@@ -31,6 +31,10 @@ audit:  ## do the numbers in the articles exist in the sources?
 RATE ?= 0
 money:  ## cost per article and units to break even at $9/$19/$49
 	$(PY) -m dshpaper audit --all --hourly-rate $(RATE)
+
+BUILD ?= products/siggraph-2026-repro-kit.json
+package:  ## build the sellable bundle: articles + repro + evidence receipts
+	$(PY) -m dshpaper package --bundle $(BUILD)
 
 PUID ?= 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
 MANIFEST ?= examples/nexus-mesh-diffusion/paper-manifest.json
