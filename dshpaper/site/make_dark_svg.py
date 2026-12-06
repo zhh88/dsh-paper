@@ -10,6 +10,8 @@ import argparse
 import re
 from pathlib import Path
 
+from ..contract import write_text_lf
+
 # 浅色 -> 暗色，按语义分组
 COLOR_MAP = {
     # 通用文字
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         text = text.replace(
             "<svg viewBox=", '<svg data-theme="dark" viewBox=', 1
         )
-        (out / f"{f.stem}.dark.svg").write_text(convert(text), encoding="utf-8")
+        write_text_lf(out / f"{f.stem}.dark.svg", convert(text))  # 素材入库，必须锁 LF
         written += 1
         print(f"  {f.name} -> {f.stem}.dark.svg")
 
