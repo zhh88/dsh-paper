@@ -139,6 +139,18 @@ if __name__ == "__main__":
 '''
 
 
+def repo_relative(p: Path) -> str:
+    """Prefer a repo-relative posix path; fall back to absolute when outside cwd.
+
+    An absolute `paper_dir` in the manifest breaks on every other machine, and on
+    Windows a backslash path silently defeats any `in`-based sanity check.
+    """
+    try:
+        return p.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return p.resolve().as_posix()
+
+
 def scaffold(slug: str, title: str, discipline: str, into: str, extra: dict | None = None) -> Path:
     dest = Path(into) / slug
     if dest.exists():
@@ -170,7 +182,7 @@ def scaffold(slug: str, title: str, discipline: str, into: str, extra: dict | No
         "evidence": [],
         "metrics": [],
         "pricing": {"creem": None, "gumroad": None},
-        "paper_dir": str(Path(into, slug).as_posix()),
+        "paper_dir": repo_relative(dest),
         "created_at": today,
         "notes": "脚手架产物：元数据与证据未核实前不得发布",
     }

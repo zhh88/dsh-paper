@@ -57,11 +57,13 @@ class TestScaffold(unittest.TestCase):
             self.assertFalse(rep.ok)
 
     def test_manifest_is_portable(self):
+        # 路径必须与平台无关：Windows 的反斜杠曾让这条断言假通过
+        self.assertEqual(scaffold.repo_relative(ROOT / "examples" / "demo2"), "examples/demo2")
         with tempfile.TemporaryDirectory() as tmp:
             dest = scaffold.scaffold("demo2", "演示论文 2", "rendering", tmp)
             m = json.loads((dest / "paper-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(m["status"], "scaffold")
-            self.assertNotIn(tmp, m["paper_dir"], "paper_dir 必须是仓库相对路径")
+            self.assertNotIn("\\", m["paper_dir"], "paper_dir 必须是 posix 分隔符")
 
     def test_unknown_discipline_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
