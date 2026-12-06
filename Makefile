@@ -2,13 +2,14 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help test demo audit verify report site all clean
+.PHONY: help test demo audit money verify report site all clean
 
 help:  ## show this help
 	@echo "dsh-paper targets:"
 	@echo "  make test      run the offline unit tests"
-	@echo "  make demo      structural check of all three examples"
+	@echo "  make demo      structural check of every example"
 	@echo "  make audit     numeric provenance audit for every example"
+	@echo "  make money     cost and break-even units (use: make money RATE=50)"
 	@echo "  make verify    run the four gates for the nexus example"
 	@echo "  make report    print the flywheel state of that paper"
 	@echo "  make site      build and verify the static site"
@@ -25,6 +26,11 @@ demo:  ## structural acceptance for every example
 
 audit:  ## do the numbers in the articles exist in the sources?
 	$(PY) -m dshpaper audit --all
+
+# Your hour is worth whatever you could earn elsewhere; there is no sane default.
+RATE ?= 0
+money:  ## cost per article and units to break even at $9/$19/$49
+	$(PY) -m dshpaper audit --all --hourly-rate $(RATE)
 
 PUID ?= 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
 MANIFEST ?= examples/nexus-mesh-diffusion/paper-manifest.json

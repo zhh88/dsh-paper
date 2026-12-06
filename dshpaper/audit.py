@@ -25,11 +25,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
 
 from .contract import write_text_lf
+from .distribute import take_home
 from . import pdftext
 
 #: shapes that indicate a measured value, not a count of photos
@@ -182,6 +184,77 @@ def _formula_in_body(body: str, formula: str) -> bool:
     return operands in body
 
 
+def effort_of(manifest: dict, prose_lines: int, repro_lines: int, test_lines: int) -> dict:
+    """Two kinds of effort, kept apart on purpose.
+
+    `measured` is what a machine counted. `declared` is what the author says about
+    their own hours — a *range*, because a point estimate would claim a precision
+    nobody has, and because the range is what survives scrutiny.
+
+    Mixing the two is exactly how `cost_usd = 0` happened: the field measured token
+    spend, then reported that number as the cost of the article.
+    """
+    declared = manifest.get("effort") or {}
+    measured = {
+        "machine_seconds": round(float(manifest.get("duration_ms") or 0) / 1000, 2),
+        "prose_lines": prose_lines,
+        "repro_lines": repro_lines,
+        "test_lines": test_lines,
+    }
+    measured["artifact_lines"] = prose_lines + repro_lines + test_lines
+    low, high = declared.get("human_hours_low"), declared.get("human_hours_high")
+    human = None
+    if isinstance(low, (int, float)) and isinstance(high, (int, float)) and high >= low > 0:
+        human = {
+            "hours_low": float(low),
+            "hours_high": float(high),
+            "basis": str(declared.get("basis") or ""),
+            "source": str(declared.get("source") or "self_reported"),
+        }
+    return {"measured": measured, "declared": human}
+
+
+def economics(row: dict, hourly_rate: float, platform: str, batch: int = 20) -> dict:
+    """Hours become money only when the caller supplies the rate.
+
+    There is no default wage baked in here, deliberately: the author's hour is
+    worth whatever they could earn doing something else, and this module has no
+    way to know that. A hard-coded $50/h would be the same class of bug as the
+    hard-coded `1080p / 30 FPS` rubric — a constant that happens to fit one case
+    and quietly lies about the rest.
+    """
+    human = row["effort"]["declared"]
+    pricing = row.get("pricing") or {}
+    price = pricing.get(platform) if isinstance(pricing, dict) else pricing
+    out: dict = {"hourly_rate": hourly_rate, "platform": platform, "price": price}
+    if human is None:
+        out["status"] = "EFFORT_NOT_DECLARED"
+        return out
+    out["hours"] = [human["hours_low"], human["hours_high"]]
+    if hourly_rate <= 0:
+        out["status"] = "RATE_NOT_GIVEN"
+        return out
+    out["cost_low"] = round(human["hours_low"] * hourly_rate, 2)
+    out["cost_high"] = round(human["hours_high"] * hourly_rate, 2)
+    # The ladder is the useful part: it answers "how many sales at each price"
+    # before anyone commits to a price. A price chosen first and justified later
+    # is how products end up needing 200 sales to cover one article.
+    out["ladder"] = {
+        price_point: math.ceil(out["cost_high"] / take_home(price_point, platform, batch)["net"])
+        for price_point in (9, 19, 49)
+        if take_home(price_point, platform, batch)["net"] > 0
+    }
+    if not price:
+        out["status"] = "NO_PRICE"
+        return out
+    net = take_home(float(price), platform, batch)["net"]
+    out["net_per_unit"] = net
+    # Conservative on purpose: the expensive end of the estimate must still repay.
+    out["units_to_break_even"] = math.ceil(out["cost_high"] / net) if net > 0 else None
+    out["status"] = "OK"
+    return out
+
+
 def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
     """Return a fact vector for one topic. No scores, no weights, no 0-10."""
     topic_dir = Path(topic_dir)
@@ -230,10 +303,12 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
     repro_src = repro.read_text(encoding="utf-8") if repro.exists() else ""
 
     declared_score = None
+    manifest: dict = {}
     manifest_path = topic_dir / "paper-manifest.json"
     if manifest_path.exists():
         try:
-            declared_score = json.loads(manifest_path.read_text(encoding="utf-8")).get("score")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            declared_score = manifest.get("score")
         except json.JSONDecodeError:
             declared_score = None
 
@@ -307,6 +382,19 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
     if not repro_src:
         findings.append("NO_REPRO: 缺少 repro_minimal.py")
 
+    effort = effort_of(
+        manifest,
+        prose_lines=len(body.splitlines()),
+        repro_lines=len(repro_src.splitlines()),
+        test_lines=len(test_src.splitlines()),
+    )
+    if manifest and effort["declared"] is None:
+        findings.append(
+            "EFFORT_NOT_DECLARED: manifest 里没有 effort 人时区间，"
+            "单篇成本就无法折算 —— `cost_usd` 只记 token，不等于写这篇花了多少"
+        )
+    pricing = manifest.get("pricing") if manifest else None
+
     return {
         "topic": topic_dir.as_posix(),
         "paper_uid": meta.get("paper_uid") or "",
@@ -344,27 +432,43 @@ def audit(topic_dir: Path, evidence_dir: Path | None = None) -> dict:
             "asserts": test_src.count("assert"),
         },
         "declared_score": declared_score,
+        "effort": effort,
+        "pricing": pricing,
         "findings": findings,
         "notes": notes,
         "ok": not findings,
     }
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], econ: list[dict] | None = None) -> dict:
     """Cross-paper view. Identical scores across papers mean the score has no resolution."""
     scores = [r["declared_score"] for r in rows if r["declared_score"] is not None]
     ratios = [r["numbers"]["trace_ratio"] for r in rows if r["numbers"]["trace_ratio"] is not None]
-    return {
+    declared = [r["effort"]["declared"] for r in rows if (r.get("effort") or {}).get("declared")]
+    out = {
         "papers": len(rows),
         "ok": sum(1 for r in rows if r["ok"]),
         "score_values": scores,
         "score_distinct": len({str(s) for s in scores}),
         "trace_ratio_avg": round(sum(ratios) / len(ratios), 3) if ratios else None,
         "papers_with_numbers": len(ratios),
+        "papers_with_effort": len(declared),
+        "hours_low": round(sum(d["hours_low"] for d in declared), 1) if declared else None,
+        "hours_high": round(sum(d["hours_high"] for d in declared), 1) if declared else None,
     }
+    if econ:
+        costs = [e for e in econ if e.get("status") in ("OK", "NO_PRICE")]
+        out["cost_low"] = round(sum(e["cost_low"] for e in costs), 2) if costs else None
+        out["cost_high"] = round(sum(e["cost_high"] for e in costs), 2) if costs else None
+        priced = [e for e in econ if e.get("status") == "OK"]
+        out["papers_priced"] = len(priced)
+        out["units_to_break_even"] = (
+            sum(e["units_to_break_even"] or 0 for e in priced) if priced else None
+        )
+    return out
 
 
-def format_report(row: dict) -> str:
+def format_report(row: dict, econ: dict | None = None) -> str:
     n, e = row["numbers"], row["evidence"]
     ratio = "n/a" if n["trace_ratio"] is None else f"{n['trace_ratio'] * 100:.0f}%"
     lines = [
@@ -378,8 +482,9 @@ def format_report(row: dict) -> str:
         f"其中 {n['declared_without_source']} 个在快照中找不到",
         f"  复现断言   {row['repro']['lines']} 行实现 / {row['repro']['tests']} 个测试 / "
         f"{row['repro']['asserts']} 处断言",
-        "",
     ]
+    lines.extend(_effort_lines(row["effort"], econ))
+    lines.append("")
     if row["findings"]:
         lines.append("  未通过项：")
         lines.extend(f"    - {f}" for f in row["findings"])
@@ -391,6 +496,53 @@ def format_report(row: dict) -> str:
     return "\n".join(lines)
 
 
+def _effort_lines(effort: dict, econ: dict | None) -> list[str]:
+    """Spell out what was measured, what was claimed, and what is still unknown."""
+    m = effort["measured"]
+    lines = [
+        f"  机器投入   {m['machine_seconds']} 秒；正文 {m['prose_lines']} 行 + 复现代码 "
+        f"{m['repro_lines']} 行 + 测试 {m['test_lines']} 行 = {m['artifact_lines']} 行"
+    ]
+    d = effort["declared"]
+    if d is None:
+        lines.append("  人力投入   未声明（manifest 缺 effort 字段）")
+        return lines
+    lines.append(
+        f"  人力投入   自报 {d['hours_low']:g}–{d['hours_high']:g} 小时"
+        f"（{d['source']}）" + (f"；依据：{d['basis']}" if d["basis"] else "")
+    )
+    if econ is None:
+        return lines
+    status = econ.get("status")
+    if status == "RATE_NOT_GIVEN":
+        lines.append("  折算成本   未给时薪（--hourly-rate），只报人时不折钱")
+    elif status == "NO_PRICE":
+        lines.append(
+            f"  折算成本   按 ${econ['hourly_rate']:g}/h 折 ${econ['cost_low']:,.0f}–"
+            f"${econ['cost_high']:,.0f}；但 manifest 未定价，无法算回本单量"
+        )
+        lines.append("  回本单量   " + _ladder_line(econ))
+    elif status == "OK":
+        lines.append(
+            f"  折算成本   按 ${econ['hourly_rate']:g}/h 折 ${econ['cost_low']:,.0f}–"
+            f"${econ['cost_high']:,.0f}"
+        )
+        lines.append(
+            f"  回本单量   定价 ${econ['price']:g}（{econ['platform']} 净 "
+            f"${econ['net_per_unit']:.2f}/单）→ 需 {econ['units_to_break_even']} 单"
+            f"（取成本上限，保守）"
+        )
+        lines.append("  价位敏感   " + _ladder_line(econ))
+    return lines
+
+
+def _ladder_line(econ: dict) -> str:
+    ladder = econ.get("ladder") or {}
+    if not ladder:
+        return "n/a"
+    return " / ".join(f"${p} → {n} 单" for p, n in sorted(ladder.items()))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dshpaper audit", description="numeric provenance audit")
     parser.add_argument("--topic", help="one topic directory, e.g. examples/sparse-to-complete")
@@ -399,6 +551,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--evidence", help="override the evidence snapshot directory")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--out", help="also write the JSON report here")
+    parser.add_argument(
+        "--hourly-rate",
+        type=float,
+        default=0.0,
+        help="what one hour of your time is worth (default 0 = report hours only, no money)",
+    )
+    parser.add_argument("--platform", default="creem", choices=["creem", "gumroad"])
+    parser.add_argument("--batch", type=int, default=20, help="units per payout, for fee amortization")
     args = parser.parse_args(argv)
 
     if not args.topic and not args.all:
@@ -410,13 +570,14 @@ def main(argv: list[str] | None = None) -> int:
         else sorted(p for p in Path(args.examples).iterdir() if (p / "paper.md").exists())
     )
     rows = [audit(t, Path(args.evidence) if args.evidence else None) for t in topics]
+    econ = [economics(r, args.hourly_rate, args.platform, args.batch) for r in rows]
 
-    payload = {"rows": rows, "summary": summarize(rows)}
+    payload = {"rows": rows, "economics": econ, "summary": summarize(rows, econ)}
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        for row in rows:
-            print(format_report(row))
+        for row, e in zip(rows, econ):
+            print(format_report(row, e))
         if len(rows) > 1:
             s = payload["summary"]
             print(f"汇总：{s['papers']} 篇，{s['ok']} 篇通过；"
@@ -424,6 +585,13 @@ def main(argv: list[str] | None = None) -> int:
                   f"自评分取值 {s['score_values']}（不同值 {s['score_distinct']} 种）")
             if s["score_distinct"] <= 1 and len(s["score_values"]) > 1:
                 print("  注意：多篇自评分完全相同 —— 该标量没有区分度，不能当质量指标用。")
+            if s.get("hours_low") is not None:
+                total = f"人力合计 {s['hours_low']:g}–{s['hours_high']:g} 小时（{s['papers_with_effort']} 篇已声明）"
+                if s.get("cost_high") is not None:
+                    total += f"，按 ${args.hourly_rate:g}/h 折 ${s['cost_low']:,.0f}–${s['cost_high']:,.0f}"
+                if s.get("units_to_break_even") is not None:
+                    total += f"；已定价的 {s['papers_priced']} 篇合计需 {s['units_to_break_even']} 单回本"
+                print(total)
 
     if args.out:
         write_text_lf(Path(args.out), json.dumps(payload, ensure_ascii=False, indent=2) + "\n")

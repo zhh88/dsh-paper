@@ -163,5 +163,67 @@ class TestAudit(unittest.TestCase):
         self.assertEqual(summary["score_distinct"], 1)
 
 
+class TestEffort(unittest.TestCase):
+    """Measured and declared effort must never be mixed into one number."""
+
+    def test_declared_range_is_kept_as_a_range(self):
+        e = audit.effort_of(
+            {"effort": {"human_hours_low": 8, "human_hours_high": 14, "basis": "x"}},
+            prose_lines=10, repro_lines=20, test_lines=30,
+        )
+        self.assertEqual(e["declared"]["hours_low"], 8.0)
+        self.assertEqual(e["declared"]["hours_high"], 14.0)
+        self.assertEqual(e["measured"]["artifact_lines"], 60)
+
+    def test_missing_effort_is_none_not_zero(self):
+        """Zero would read as "this article was free", which is the bug being fixed."""
+        e = audit.effort_of({}, prose_lines=1, repro_lines=2, test_lines=3)
+        self.assertIsNone(e["declared"])
+
+    def test_high_below_low_is_rejected(self):
+        e = audit.effort_of(
+            {"effort": {"human_hours_low": 14, "human_hours_high": 8}}, 1, 1, 1
+        )
+        self.assertIsNone(e["declared"])
+
+
+class TestEconomics(unittest.TestCase):
+    def _row(self, low=8, high=14, price=19):
+        return {
+            "effort": {"declared": {"hours_low": low, "hours_high": high}},
+            "pricing": {"creem": price},
+        }
+
+    def test_no_rate_means_no_money(self):
+        """Without a rate the tool must refuse to invent a wage."""
+        econ = audit.economics(self._row(), hourly_rate=0.0, platform="creem")
+        self.assertEqual(econ["status"], "RATE_NOT_GIVEN")
+        self.assertNotIn("cost_high", econ)
+
+    def test_cost_uses_the_declared_range(self):
+        econ = audit.economics(self._row(), hourly_rate=50.0, platform="creem")
+        self.assertEqual(econ["cost_low"], 400.0)
+        self.assertEqual(econ["cost_high"], 700.0)
+
+    def test_break_even_uses_the_expensive_end(self):
+        econ = audit.economics(self._row(), hourly_rate=50.0, platform="creem")
+        self.assertEqual(econ["net_per_unit"], 17.51)
+        # 700 / 17.51 = 39.98 -> 40, not 23 (what the cheap end would give)
+        self.assertEqual(econ["units_to_break_even"], 40)
+
+    def test_ladder_is_computed_even_without_a_price(self):
+        econ = audit.economics(self._row(price=None), hourly_rate=50.0, platform="creem")
+        self.assertEqual(econ["status"], "NO_PRICE")
+        self.assertEqual(set(econ["ladder"]), {9, 19, 49})
+        self.assertGreater(econ["ladder"][9], econ["ladder"][49])
+
+    def test_undeclared_effort_blocks_the_calculation(self):
+        econ = audit.economics(
+            {"effort": {"declared": None}, "pricing": {"creem": 19}},
+            hourly_rate=50.0, platform="creem",
+        )
+        self.assertEqual(econ["status"], "EFFORT_NOT_DECLARED")
+
+
 if __name__ == "__main__":
     unittest.main()
