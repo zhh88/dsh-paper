@@ -48,3 +48,6 @@ data/*.db-journal
 dist/
 agent/drafts/
 private/
+
+# 下载中的半成品（未校验，不得当作证据）
+agent/state/inbox/

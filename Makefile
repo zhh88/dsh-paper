@@ -2,12 +2,13 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help test demo verify report site all clean
+.PHONY: help test demo audit verify report site all clean
 
 help:  ## show this help
 	@echo "dsh-paper targets:"
-	@echo "  make test      run the 25 offline unit tests"
+	@echo "  make test      run the offline unit tests"
 	@echo "  make demo      structural check of all three examples"
+	@echo "  make audit     numeric provenance audit for every example"
 	@echo "  make verify    run the four gates for the nexus example"
 	@echo "  make report    print the flywheel state of that paper"
 	@echo "  make site      build and verify the static site"
@@ -20,6 +21,10 @@ demo:  ## structural acceptance for every example
 	$(PY) -m dshpaper check --topic examples/vio-fusion
 	$(PY) -m dshpaper check --topic examples/gaussian-splatting
 	$(PY) -m dshpaper check --topic examples/nexus-mesh-diffusion
+	$(PY) -m dshpaper check --topic examples/sparse-to-complete
+
+audit:  ## do the numbers in the articles exist in the sources?
+	$(PY) -m dshpaper audit --all
 
 PUID ?= 2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54
 MANIFEST ?= examples/nexus-mesh-diffusion/paper-manifest.json
@@ -40,7 +45,7 @@ site:  ## build and verify site/public
 	$(PY) -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
 	$(PY) -m dshpaper site verify --site-root site
 
-all: test demo verify report site
+all: test demo audit verify report site
 
 clean:  ## remove build output and caches (keeps data/flywheel.db)
 	rm -rf site/public

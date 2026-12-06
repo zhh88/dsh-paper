@@ -89,6 +89,7 @@ python -m unittest discover -s tests -v            # 38 项
 | `dshpaper agent run --topic DIR` | 本地模型补写草稿 + 预测合并后门禁 | 否（走本机 Ollama） |
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
+| `dshpaper audit --topic DIR \| --all` | 数字溯源审计：正文里的指标数字是否真在论文原文里 | 否 |
 | `dshpaper flywheel uid/capture/register/report` | 主键、证据快照、写库、链路查询 | `capture` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
 
@@ -167,6 +168,45 @@ dshpaper agent run --topic examples/nerf-slam --model qwen3:14b
   `publishable=true, commercial_allowed=false` ——可以免费发，不能卖。
 
 设计取舍写在 [`docs/gates.md`](docs/gates.md)：为什么用 PPM 而不是 PNG（标准库可解析）、为什么双跑而不是单跑、为什么拒绝"通过时追加 INFO 到 reasons"（会让 `passed = not reasons` 翻假）。
+
+### 5.1 门禁管不到的那一半：数字到底从哪来
+
+四道门禁证明的是「这个 URL 被取过、字节没变、许可证能解析」。它们**不读正文里的数字**。
+于是一篇从头到尾没存过 PDF 的文章，可以四道门禁全绿——它的每一个 PSNR 都可能是抄的、记错的、
+或者编的，而门禁看不出来。
+
+`dshpaper audit` 补这一半：
+
+```bash
+python -m dshpaper audit --all          # 4 篇通用
+python -m dshpaper audit --topic examples/sparse-to-complete --json
+```
+
+它抽取正文里所有 ≥2 位小数的字面量（像「实测结果」的形状，而不是「4 张照片」），逐个去证据快照里找，
+给出四档结论：
+
+| 结论 | 含义 | 是否阻断 |
+|---|---|---|
+| `exact` | 原文逐字存在 | 否 |
+| `embedded` | 存在，但排版上与邻列黏连（表格同格），列归属建议人工扫一眼 | 否 |
+| `derived` | 原文没有这个数，但能由原文两个数值相减精确复现（消融差值） | 取决于正文是否写出算式 |
+| `absent` | 找不到 | **是** |
+
+对 `absent` 的处理是这里唯一有争议的设计：消融表的差值通常是作者自己减出来的，
+直接判红会制造噪音；判绿又会放过编造。折中办法是**要求把算式写进正文**——
+`audit` 会去正文里找 `20.360 − 18.522`，找到才算 `derived`，找不到仍是阻断项
+（`NUMBERS_DERIVED_UNANNOTATED`）。读者能自己复核的派生量不是问题，不能复核的才是。
+
+首次运行暴露的真实缺陷：`examples/sparse-to-complete` 的 37 个指标数字里，
+证据链可查 **4 个（11%）**——34 个 Table 1/2 数值只存在于一个从未入库的 PDF 里。
+把 arXiv 全文登记为第 5 份证据后，同一篇变成 **42/42（100%）**：29 精确 + 10 黏连 + 3 派生。
+
+PDF 文本提取不引入任何依赖：`dshpaper/pdftext.py` 用 `zlib` 解 FlateDecode 流，
+再把 TeX 为字距拆开的片段接回去（`(Captur)8(es)` → `Captures`）。子集字体（CID）解不出来的
+PDF 会被判 `FULLTEXT_UNREADABLE`，而不是"零命中所以零溯源"——静默给 0 分比报错更危险。
+
+**它仍然不证明结论对不对。** 数字对得上原文，只说明"没记错"；至于这个消融是否说明问题、
+这个指标是否代表真实场景，机器判不了，只能靠人。
 
 ## 6. paper_uid：每篇论文一个主键
 

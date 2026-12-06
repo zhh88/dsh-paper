@@ -7,6 +7,20 @@
 
 ### Added
 
+- **`dshpaper audit`：数字溯源审计**。四道门禁只证明「URL 取过、字节没变、许可证可解析」，
+  从不读正文里的数字；`audit` 补这一半：抽取正文所有 ≥2 位小数字面量，逐个到证据快照里找，
+  分 `exact` / `embedded`（表格同格黏连）/ `derived`（可由原文两数相减复现）/ `absent` 四档，
+  只有 `absent` 和「派生但没写算式」阻断。
+  首次运行结果：`sparse-to-complete` 37 个指标数字里只有 4 个（11%）可查，
+  34 个 Table 1/2 数值所在 PDF 从未入库；登记全文后该篇 **42/42（100%）**。
+  `nexus-mesh-diffusion` 至今 28/30 不可查，是当前最该补的一处。
+- **`dshpaper/pdftext.py`：零依赖 PDF 文本提取**。`zlib` 解 FlateDecode 流 + 还原 TeX 字距拆分
+  （`(Captur)8(es)` → `Captures`）。CID 子集字体解不出时返回 `FULLTEXT_UNREADABLE`，
+  不把「解不出」静默算成「零命中」。
+- **`examples/sparse-to-complete` 补第 5 份证据**（arXiv 全文 PDF，sha256 入库）；
+  消融段落的五个差值改为写出算式（`20.360 − 18.522 = 1.838 dB`），从不可复核变为可逐条复核。
+- **`tests/test_audit.py`**：14 项。其中三项是「审计必须能说不」——无全文时判 `NUMBERS_UNTRACEABLE`、
+  派生量没写算式时判 `NUMBERS_DERIVED_UNANNOTATED`、占位符阻断。
 - **第二篇论文 `examples/sparse-to-complete`**（Sparse-to-Complete, SIGGRAPH 2026,
   DOI `10.1145/3799902.3811099`）：完整走通 `new → check → agent → verify → flywheel →
   site` 全链路，用来验证「第 2 篇不用改代码」这个承诺是否真的成立。
