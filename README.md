@@ -68,13 +68,13 @@ python -m dshpaper flywheel report --paper-uid 2026-siggraph-nexus-native-mesh-d
 
 # 4) 生成知识库站点并验收
 python -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
-python -m dshpaper site verify --site-root site    # 34 项
+python -m dshpaper site verify --site-root site    # 35 项
 
 # 5) 离线单元测试
 python -m unittest discover -s tests -v            # 25 项
 ```
 
-预期结果：`check` 全绿、`verify` 四门禁通过、`report` 显示 1 篇 / 2 证据 / 5 门禁记录 / 4 指标、`site verify` 34/34、测试 25/25。
+预期结果：`check` 全绿、`verify` 四门禁通过、`report` 显示 1 篇 / 2 证据 / 5 门禁记录 / 4 指标、`site verify` 35/35、测试 25/25。
 
 ## 3. 命令一览
 

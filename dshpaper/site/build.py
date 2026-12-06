@@ -10,7 +10,7 @@
 - [[wikilink]] 双链 + backlinks
 - 亮/暗双版 SVG 自动切换
 - 标签索引页、双链图谱页、RSS
-- KaTeX CDN 公式渲染（离线时保留原文，不丢信息）
+- 不引任何外部 CDN：全站只依赖 _static/ 与 assets/，断网也能完整打开
 
 设计约束：不引入任何第三方依赖；内容层格式兼容 Quartz 4 / AstroPaper 迁移。
 """
@@ -386,8 +386,6 @@ SCRIPT = """\
 document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme-toggle');if(b)b.onclick=function(){
 var n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('theme',n);b.textContent=n==='dark'?'☀':'◐';};
 if(d.dataset.theme==='dark'){var t=document.getElementById('theme-toggle');if(t)t.textContent='☀';}
-if(window.renderMathInElement){renderMathInElement(document.body,{delimiters:[
-{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}
 });})();
 """
 
@@ -426,14 +424,13 @@ def page_html(page: Page, content: str, pages: list[Page], site_title: str) -> s
         else ""
     )
 
+    title_tag = page.title if page.title == site_title else f"{page.title} · {site_title}"
+
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(page.title)} · {html.escape(site_title)}</title>
+<title>{html.escape(title_tag)}</title>
 <meta name="description" content="{html.escape(str(page.meta.get('description', '')))}">
-{paper_uid_meta}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="{asset('_static/style.css')}">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+{paper_uid_meta}<link rel="stylesheet" href="{asset('_static/style.css')}">
 <script src="{asset('_static/site.js')}"></script></head>
 <body>
 <header class="top"><div class="brand">{html.escape(site_title)}</div><nav>

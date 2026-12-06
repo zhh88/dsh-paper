@@ -10,7 +10,7 @@
 - **不押注主题**：只产出干净的 Markdown（`content/`）和静态 HTML（`public/`）
 - **零依赖**：生成器在 `dshpaper/site/build.py`，只用标准库
 - **可迁移**：frontmatter 字段与双链语法同时被 Quartz 4 / AstroPaper 识别，换渲染器即可
-- **可验收**：`dshpaper site verify` 检查链接、素材、渲染结构、RSS、`paper_uid` 透传，34 项全绿才算完
+- **可验收**：`dshpaper site verify` 检查链接、素材、渲染结构、RSS、`paper_uid` 透传，35 项全绿才算完
 
 ## 2. 目录结构
 
@@ -40,7 +40,7 @@ site/                            ← 只有内容与素材，代码在 dshpaper/
 | `dshpaper/site/build.py` | 零依赖静态生成器（核心） |
 | `dshpaper/site/import_paper.py` | 从 `examples/` 导入文章 |
 | `dshpaper/site/make_dark_svg.py` | 浅色 SVG → 暗色 SVG |
-| `dshpaper/site/verify_site.py` | 端到端验收（34 项） |
+| `dshpaper/site/verify_site.py` | 端到端验收（35 项） |
 
 ## 3. 本地跑通
 
@@ -110,13 +110,13 @@ dshpaper site verify --site-root site
 ## 8. 诚实边界
 
 - 订阅框与内测通道是**占位说明**，没有假邮箱、假下载链接——账号与身份分层尚未完成，见 `docs/environment.md`
-- KaTeX 走 CDN；离线时公式保留 `$...$` 原文，不会丢信息
+- **不引任何外部 CDN**：全站只请求本站的 `_static/` 与 `assets/`，断网也能完整打开；数学公式需要渲染时，把 KaTeX 自托管到 `site/assets/katex/` 再在 `page_html` 里引一次本地路径
 - 公式与数字的核实来自论文原文与 ACM DL，记录在 Nexus 长文与 `verified-sample-2026-09-18.md`
 - 站点是静态生成，不涉及评论与统计；Giscus / Cloudflare Web Analytics 待站点路线确定后再接
 
 ## 9. 验收记录（2026-12-05）
 
-- 站点验收 **34/34 通过**（页面、链接、素材、渲染、RSS、`paper_uid` 透传、构建报告）
+- 站点验收 **35/35 通过**（页面、链接、素材、渲染、RSS、`paper_uid` 透传、构建报告、无外部 CDN）
 - 内容管线回归：Nexus 26 项、3DGS 24 项、VIO 23 项全绿
 - 雷达测试 12 项通过
 - 构建报告 `public/_build.json` 断链列表为空

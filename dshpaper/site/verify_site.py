@@ -100,10 +100,15 @@ def main(argv: list[str] | None = None) -> int:
         ('class="backlinks"', "backlinks 已生成"),
         ('class="fig-light"', "亮版图片已嵌入"),
         ('class="fig-dark"', "暗版图片已嵌入"),
-        ("katex.min.css", "KaTeX 样式已引入"),
+
         ('name="paper-uid" content="2026-siggraph-nexus-native-mesh-diffusion-3a4a7c54"', "paper_uid 已贯穿站点"),
     ]:
         check(token in article, label, results)
+
+    # 站点必须自包含：只允许本地 _static/ 与 assets/，任何 CDN 都算缺陷
+    for label, doc in (("论文页", article), ("首页", (public / "index.html").read_text(encoding="utf-8"))):
+        cdn = [t for t in ("cdn.jsdelivr", "unpkg.com", "cdnjs.", "fonts.googleapis") if t in doc]
+        check(not cdn, f"{label}无外部 CDN 依赖" + (f"（发现 {cdn}）" if cdn else ""), results)
 
     check("没有官方开源代码" in article or "代码边界" in article, "无官方代码边界已声明", results)
     check("0.99985" in article and "0.85948" in article, "论文消融数字进入页面", results)

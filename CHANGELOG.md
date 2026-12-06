@@ -3,6 +3,23 @@
 所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+
+- **GitHub Pages 自动发布**：`.github/workflows/pages.yml` 先探测 Pages 是否已启用，
+  启用后走 `configure-pages → build + verify → upload-pages-artifact → deploy-pages`；
+  站点每次改动 `site/` 或 `dshpaper/site/` 自动重建发布。线上地址 <https://zhh88.github.io/dsh-paper/>。
+- 站点验收增至 **35 项**，新增"论文页 / 首页无外部 CDN 依赖"。
+
+### Changed
+
+- **去掉 KaTeX CDN**：全站不再请求 jsDelivr，只剩本地 `_static/` 与 `assets/`，
+  断网也能完整渲染（正文当前没有公式，需要时自托管 KaTeX）。
+- 首页 `<title>` 不再出现"硬核技术实验室 · 硬核技术实验室"这类重复。
+- Python 下限由 3.9 提到 **3.10**：`check.py` 用了 `list[str] | None` 且没带
+  `__future__` 注解，3.9 导入即崩；CI 矩阵改为 3.10 / 3.11 / 3.13。
+
 ## [1.0.0] — 2026-12-06
 
 首个产品化版本。把原先散落在 `content-pipeline` 里的脚本、规范与样例，
