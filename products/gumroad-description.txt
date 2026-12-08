@@ -1,0 +1,30 @@
+Most paper explainers paraphrase the abstract. This kit does three other things.
+
+1. A breakdown in four passes.
+Each paper gets four sections: the 30-second version, how the mechanism actually works (with diagrams), how to reproduce the numbers, and what breaks when you ship it.
+
+2. Code that runs in one command.
+python repro_minimal.py — no pip install, no GPU, no model download. 304 and 375 lines total, 23 unit tests, rebuilding each paper's core mechanism at toy scale and asserting the invariants that make it work.
+
+3. A receipt for every metric number.
+30 and 42 numbers in total, each matched against a snapshot of the source that we actually stored. evidence/*.json gives you the URL and the SHA-256 — download the file yourself and diff. Nothing here asks to be taken on trust, including our own claims: audit.json also lists what we could NOT verify.
+
+What is inside
+• Nexus: Native Mesh Generation with Diffusion — 30 metric numbers, 304 lines of dependency-free Python, 7 tests
+• Sparse-to-Complete: From Sparse Image Captures to Complete 3D Scenes — 42 metric numbers, 375 lines of dependency-free Python, 16 tests
+• 6 hand-drawn SVG diagrams (vector, not bitmaps)
+• audit.json — the full provenance report, failures included
+• CHECKSUMS.txt — every file hashed
+
+What is not inside
+• The papers themselves. No PDF, no figures lifted from the papers — only links and hashes.
+• Official weights or training code. This is not a model replica.
+• Any claim of reproducing SOTA numbers.
+
+Honest limits
+• The two articles are written in Simplified Chinese. The code, diagrams and audit are language-neutral.
+• The reproduction is toy-scale: it rebuilds the mechanism, it does not retrain the model.
+• If you need English prose, do not buy this yet — send a note instead, and I will know what to build next.
+
+Why $29 instead of $38
+Bought separately the two papers come to $38. The kit is $29 because delivering the second one costs nothing — and because the point of this first edition is to find out whether anyone wants it at all.
