@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **第 4 篇拆解：TSDF Surface Verification in Stereo SLAM**（arXiv:2612.11133，2026-12-07 预印本，
+  机器人 SLAM 方向）。`examples/tsdf-surface-verification/` 全链路跑通：check 23/23、
+  audit 34/34 数字 100% 可溯源、四门禁全绿、17 项单测、站点 47/47。
+- 这篇特意选了**与前三篇相反的代码事实**：论文**有官方代码**（arXiv ancillary zip）。
+  正文与 README 都显式写明，避免重犯"无官方代码"式的虚假陈述；也如实标注预印本、非最终版。
+- `repro_minimal.py` 复现五个纯几何机制：投影式 TSDF 融合与截断、zero-crossing 插值、
+  **修正法线模板**（式 7，单侧跨度 v / 双侧 2v / 边弦兜底，论文据此把倾斜场角度误差
+  从 15.79° 降到 0°）、可见性投票与保留规则（式 5/6）、first-hit 指标与保守投影边界
+  （式 8 Cauchy–Schwarz）。断言锁的是数学不变量，不是论文实测数字。
+
 ### Fixed
 
 - **Gumroad 的成本一直少算了支付通道费**。`take_home` 只减了 "10% + $0.50"，

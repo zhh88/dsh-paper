@@ -1,0 +1,149 @@
+{
+  "arxiv_id": "2612.11133",
+  "cost_usd": 0,
+  "created_at": "2026-12-08",
+  "discipline": "generic",
+  "doi": "10.48550/arXiv.2612.11133",
+  "duration_ms": 520,
+  "effort": {
+    "basis": "按产物行数估算人时（paper.md+repro+tests+3 SVG 约 700 行）加全文下载与门禁核验；估算规则，非测量值",
+    "compute": {
+      "basis": "按会话轮次 × 平均上下文估算，非运行时上报；token 占总成本个位数百分比，不影响定价结论",
+      "price_in_per_mtok": 0.5,
+      "price_out_per_mtok": 2.0,
+      "source": "estimated",
+      "tokens_in": 4000000,
+      "tokens_out": 600000
+    },
+    "hourly_rate": 10,
+    "human_hours_high": 9,
+    "human_hours_low": 5,
+    "source": "self_reported"
+  },
+  "evidence": [
+    {
+      "content_hash": "sha256:81cf8a3a8ac3a18c6f9d8605eb7a4a282332c52baf036cd20f366e0038b5872f",
+      "etag": "",
+      "evidence_id": "81cf8a3a8ac3a18c",
+      "fetched_at": "2026-12-08T14:50:24+00:00",
+      "final_url": "https://arxiv.org/abs/2612.11133",
+      "http_status": 200,
+      "last_modified": "",
+      "license_source": "arXiv abstract page: CC BY 4.0",
+      "license_spdx": "CC-BY-4.0",
+      "media_type": "text/html",
+      "source_url": "https://arxiv.org/abs/2612.11133",
+      "verified_at": "2026-12-08T14:50:24+00:00"
+    },
+    {
+      "content_hash": "sha256:b32aefb423ec55ad4f17fc7f9abe8f7cfdb860baa37ecd2277dc037cfc59b396",
+      "etag": "",
+      "evidence_id": "b32aefb423ec55ad",
+      "fetched_at": "2026-12-08T14:50:24+00:00",
+      "final_url": "https://arxiv.org/html/2612.11133v1",
+      "http_status": 200,
+      "last_modified": "",
+      "license_source": "arXiv HTML full text: CC BY 4.0",
+      "license_spdx": "CC-BY-4.0",
+      "media_type": "text/html",
+      "source_url": "https://arxiv.org/html/2612.11133v1",
+      "verified_at": "2026-12-08T14:50:24+00:00"
+    }
+  ],
+  "gates": [
+    {
+      "checked_at": "2026-12-08T14:50:34+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_1_fact_provenance",
+      "passed": true,
+      "reasons": [],
+      "rule_id": "SOURCE_STAGE_AND_EVIDENCE_HASH"
+    },
+    {
+      "checked_at": "2026-12-08T14:50:34+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "SPDX_OK"
+      ],
+      "rule_id": "PUBLICATION_ASSET_SPDX"
+    },
+    {
+      "checked_at": "2026-12-08T14:50:34+00:00",
+      "commercial_allowed": false,
+      "gate_name": "gate_2_spdx_license",
+      "passed": true,
+      "reasons": [
+        "INFO_FREE_ONLY: 允许免费科普，商业打包已锁定禁用",
+        "SPDX_NON_COMMERCIAL: NOASSERTION"
+      ],
+      "rule_id": "EVIDENCE_PAGE_NOASSERTION"
+    },
+    {
+      "checked_at": "2026-12-08T14:50:34+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_3_zero_dep_ast",
+      "passed": true,
+      "reasons": [],
+      "rule_id": "ZERO_DEP_IMPORT_WHITELIST"
+    },
+    {
+      "checked_at": "2026-12-08T14:50:34+00:00",
+      "commercial_allowed": true,
+      "gate_name": "gate_4_visual_determinism",
+      "passed": true,
+      "reasons": [
+        "INFO_VISUAL_STD: run1=18.78, run2=18.78"
+      ],
+      "rule_id": "VISUAL_DUAL_RUN_AND_STD"
+    }
+  ],
+  "last_verified_at": "2026-12-08T14:50:34+00:00",
+  "license_spdx": "CC-BY-4.0",
+  "metrics": [],
+  "notes": "arXiv 预印本（非最终版）；有官方代码 ancillary zip；正文只复现机制，指标均带输入条件",
+  "paper_dir": "examples/tsdf-surface-verification",
+  "paper_uid": "2026-arxiv-tsdf-surface-verification-81440425",
+  "pricing": {
+    "creem": null,
+    "gumroad": null
+  },
+  "runs": [
+    {
+      "artifact_hash": "sha256:596802b8a96d8eb669e178ec66f47aaddcc785e694f81c2d4330d8cbe011d0db",
+      "cost": {
+        "cost_usd": 0,
+        "model": "none",
+        "recorded_at": "2026-12-08T14:50:34+00:00",
+        "tokens_in": 0,
+        "tokens_out": 0
+      },
+      "created_at": "2026-12-08T14:50:34+00:00",
+      "duration_ms": 520,
+      "exit_code": 0,
+      "idempotency_key": "sha256:044a2226b4629a14384122b9b1075d005642fcec1c0646f98289a8dd38e91538",
+      "run_id": "20261208T145034Z-2026-arxiv-tsdf-surface-verification-81440425-044a2226",
+      "status": "ok",
+      "tool_name": "paper.verify",
+      "tool_version": "1.0"
+    }
+  ],
+  "schema_version": "1.0",
+  "score": 7.0,
+  "slug": "tsdf-surface-verification",
+  "source_stage": "preprint",
+  "status": "active",
+  "title": "TSDF Surface Verification in Stereo SLAM",
+  "venue": "arxiv",
+  "year": "2026",
+  "score_json": {
+    "first_hand_source": 2,
+    "license_clarity": 2,
+    "mechanism_repro": 2,
+    "official_code": 1,
+    "self_drawn_diagrams": 2,
+    "commercial_bundle": -2
+  },
+  "pricing_note": "预印本且有官方代码，仅作免费科普；不进商业合集。$19 为假设性定价，未经成交验证"
+}
