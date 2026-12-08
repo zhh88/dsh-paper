@@ -148,8 +148,17 @@
   "pricing_note": "预印本且有官方代码，仅作免费科普；不进商业合集。$19 为假设性定价，未经成交验证",
   "demand": {
     "checked_at": "2026-12-08",
-    "signals": [],
+    "signals": [
+      {
+        "kind": "own_blog_article",
+        "tier": "attention",
+        "channel": "blog",
+        "url": "https://zhh88.github.io/dsh-paper/papers/tsdf-surface-verification/",
+        "observed": "本站免费深度拆解已发布（2026-12-08）。按 demand 判定不进付费包，页面无商品入口；未接阅读统计，reach 留空。",
+        "observed_at": "2026-12-08"
+      }
+    ],
     "buyers_confirmed": 0,
-    "note": "官方代码是 arXiv ancillary zip、无公开仓库；未检索到复现提问或具名买家。预印本，仅作免费科普。"
+    "note": "二次深挖仍为零：官方代码是 arXiv ancillary zip、无公开仓库；未检索到该论文的复现提问或具名买家。同期 3D 几何感知新闻属于别的论文，不计入。预印本，仅作免费科普。"
   }
 }

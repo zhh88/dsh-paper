@@ -376,6 +376,12 @@ html[data-theme="dark"] .fig-light{display:none}html[data-theme="dark"] .fig-dar
 .note{background:var(--accent-soft);border-radius:8px;padding:14px 18px;font-size:14px;color:var(--muted)}
 .recent{list-style:none;padding:0}.recent li{padding:12px 0;border-bottom:1px solid var(--border)}.recent small{display:block;color:var(--muted)}
 .backlinks{background:var(--code-bg);border-radius:8px;padding:14px 18px;font-size:14px;margin-top:36px}
+.provenance{font-size:12px;color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px dashed var(--border)}
+.cta{margin:44px 0 8px;padding:22px 24px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;background:var(--surface)}
+.cta-kicker{font-size:12px;letter-spacing:.04em;color:var(--accent);text-transform:uppercase}
+.cta-title{font-size:1.18rem;font-weight:650;margin:6px 0 4px}.cta-copy{margin:0 0 14px;color:var(--muted);font-size:14px}
+.cta-btn{display:inline-block;background:var(--accent);color:var(--bg);border-radius:6px;padding:9px 16px;font-size:14px;font-weight:600}
+.cta-btn:hover{text-decoration:none;opacity:.9}.cta-fine{display:block;margin-top:12px;font-size:12px;color:var(--muted)}
 footer{border-top:1px solid var(--border);padding:22px 24px;color:var(--muted);font-size:13px;text-align:center}
 .graph-nodes text{font:11px system-ui;fill:var(--text)}.graph-nodes circle{fill:var(--accent);opacity:.85}
 @media(max-width:600px){h1{font-size:1.6rem}nav{gap:10px;font-size:12px}.wrap{padding:0 16px 60px}}
@@ -390,7 +396,7 @@ if(d.dataset.theme==='dark'){var t=document.getElementById('theme-toggle');if(t)
 """
 
 
-def page_html(page: Page, content: str, pages: list[Page], site_title: str) -> str:
+def page_html(page: Page, content: str, pages: list[Page], site_title: str, base_url: str = "") -> str:
     by_slug = {p.slug: p for p in pages}
 
     def url(target: str) -> str:
@@ -425,12 +431,50 @@ def page_html(page: Page, content: str, pages: list[Page], site_title: str) -> s
     )
 
     title_tag = page.title if page.title == site_title else f"{page.title} · {site_title}"
+    description = str(page.meta.get("description", ""))
+
+    # SEO: one canonical URL per page. Without it a search engine treats the
+    # same article at / and /index.html as two pages and splits the ranking.
+    seo_meta = ""
+    if base_url:
+        rel = page.out_path[: -len("index.html")] if page.out_path.endswith("index.html") else page.out_path
+        canonical = base_url.rstrip("/") + "/" + rel.lstrip("/")
+        seo_meta = (
+            f'<link rel="canonical" href="{html.escape(canonical)}">\n'
+            '<meta property="og:type" content="article">\n'
+            f'<meta property="og:title" content="{html.escape(title_tag)}">\n'
+            f'<meta property="og:description" content="{html.escape(description)}">\n'
+            f'<meta property="og:url" content="{html.escape(canonical)}">\n'
+            '<meta name="twitter:card" content="summary">\n'
+        )
+
+    # Conversion is opt-in per page: a free/unverified paper must not carry a
+    # buy button. `cta_url` has to be an absolute http(s) link to be rendered.
+    cta_html = ""
+    cta_url = str(page.meta.get("cta_url", "")).strip()
+    if cta_url.startswith(("https://", "http://")):
+        cta_html = f"""<aside class="cta">
+<div class="cta-kicker">把这篇拆解变成能跑的代码</div>
+<div class="cta-title">{html.escape(str(page.meta.get('cta_title') or 'SIGGRAPH 2026 复现工具包'))}</div>
+<p class="cta-copy">{html.escape(str(page.meta.get('cta_copy') or '深度拆解、零依赖复现脚本，以及正文里每个数字的出处。'))}</p>
+<a class="cta-btn" href="{html.escape(cta_url)}">{html.escape(str(page.meta.get('cta_label') or '查看商品页 →'))}</a>
+<small class="cta-fine">先用上面的免费正文判断有没有用。付费买的是整理、复现与证据链，不是论文本身。</small>
+</aside>"""
+
+    provenance_html = ""
+    if paper_uid:
+        repo = str(page.meta.get("evidence_repo") or "https://github.com/zhh88/dsh-paper")
+        provenance_html = (
+            '<div class="provenance">paper_uid <code>' + html.escape(paper_uid)
+            + '</code> · 证据哈希与门禁报告可在 <a href="' + html.escape(repo)
+            + '">dsh-paper</a> 核对</div>'
+        )
 
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title_tag)}</title>
-<meta name="description" content="{html.escape(str(page.meta.get('description', '')))}">
-{paper_uid_meta}<link rel="stylesheet" href="{asset('_static/style.css')}">
+<meta name="description" content="{html.escape(description)}">
+{paper_uid_meta}{seo_meta}<link rel="stylesheet" href="{asset('_static/style.css')}">
 <script src="{asset('_static/site.js')}"></script></head>
 <body>
 <header class="top"><div class="brand">{html.escape(site_title)}</div><nav>
@@ -438,7 +482,7 @@ def page_html(page: Page, content: str, pages: list[Page], site_title: str) -> s
 <a href="{url('manifesto')}">探索清单</a><a href="{url('apps')}">实验室</a>
 <a href="{url('tags/index')}">标签</a><a href="{url('graph/index')}">图谱</a>
 <button class="theme" id="theme-toggle" title="切换亮暗主题">◐</button></nav></header>
-<main class="wrap">{note}{content}{tags_html}{backlinks}</main>
+<main class="wrap">{note}{content}{cta_html}{provenance_html}{tags_html}{backlinks}</main>
 <footer>本地 Markdown 主权 · 零依赖静态生成 · 内容代号与发布主体分层</footer>
 </body></html>"""
 
@@ -573,7 +617,7 @@ def main(argv: list[str] | None = None) -> int:
     for p in pages:
         target = public / p.out_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page_html(p, rendered[p.slug], pages, args.title), encoding="utf-8")
+        target.write_text(page_html(p, rendered[p.slug], pages, args.title, args.base_url), encoding="utf-8")
 
     # 静态资源
     static_dir = public / "_static"

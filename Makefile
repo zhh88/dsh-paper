@@ -35,6 +35,9 @@ money:  ## cost per article and units to break even at $9/$19/$49
 demand:  ## gate 0: demand evidence — unverified topics cannot be sold
 	$(PY) -m dshpaper demand --all
 
+demand-funnel:  ## content → reach → pain → purchase (the blog/SEO view)
+	$(PY) -m dshpaper demand --all --funnel
+
 BUILD ?= products/siggraph-2026-repro-kit.json
 PLATFORM ?= gumroad
 package:  ## build the sellable bundle: articles + repro + evidence receipts

@@ -90,7 +90,7 @@ python -m unittest discover -s tests -v            # 38 项
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper audit --topic DIR \| --all` | 数字溯源审计：正文里的指标数字是否真在论文原文里 | 否 |
-| `dshpaper demand --all [--topic DIR]` | gate 0 需求证据报告：无信号 → 不得进付费包 | 否 |
+| `dshpaper demand --all [--topic DIR] [--funnel]` | gate 0 需求证据报告；`--funnel` 看内容→触达→痛点→成交 | 否 |
 | `dshpaper package --bundle products/X.json` | 打包成可售合集（含可售性拒绝检查） | 否 |
 | `dshpaper flywheel uid/capture/append/register/report` | 主键、证据快照、追加全文证据、写库、链路查询 | `capture` / `append` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
@@ -158,6 +158,13 @@ gate 0 问「有没有人要」。信号分三档：`purchase`（有人明确愿
 `status` 由信号算出，manifest 里手写 `status: verified` 无效。无信号的文章可以做免费科普，
 但 `dshpaper package` 会拒绝把它放进付费包；已上架商品可在 bundle 里显式列
 `allow_unverified_papers` 继续维护，代价是包内 README 与 listing 都打印警告。
+
+`dshpaper demand --all --funnel` 是同一批证据的营销视角：已发布文章数、可量化触达、
+痛点、购买，以及每一步的下一步建议。博客文章只在 `channel=blog` 时计入"内容"，
+它的 tier 仍是 `attention`——**写文章和拿 star 一样，都不解锁付费包**。
+没有阅读统计就留空 `reach`，不填猜测数字。当前实测：`sparse-to-complete`
+因官方仓库两条独立复现受阻记录（issue #2 缺评估协议、issue #1 缺许可证）升为 VERIFIED；
+`buyers_confirmed=0` 仍写在报告里，痛点验证不等于定价验证。
 
 `dshpaper verify` 依次判定，任何一道不过即 `status=blocked`、退出码 4：
 

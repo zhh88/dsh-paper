@@ -226,21 +226,48 @@
     "checked_at": "2026-12-08",
     "signals": [
       {
-        "kind": "github_repo_attention",
+        "kind": "own_blog_article",
         "tier": "attention",
-        "url": "https://github.com/yyyoungs/S2C-3D",
-        "observed": "31 stars / 3 forks / 0 open issues（GitHub API 2026-12-08 实测）",
+        "channel": "blog",
+        "url": "https://zhh88.github.io/dsh-paper/papers/sparse-to-complete/",
+        "observed": "本站免费深度拆解已发布（2026-12-06 首版；2026-12-08 增加 canonical/OG 与商品入口）。未接阅读统计，reach 留空不臆测。",
         "observed_at": "2026-12-08"
       },
       {
-        "kind": "github_issue",
+        "kind": "github_repo_attention",
         "tier": "attention",
+        "channel": "github",
+        "reach": 31,
+        "url": "https://github.com/yyyoungs/S2C-3D",
+        "observed": "31 stars / 3 forks / 0 open issues（GitHub API 2026-12-08 实测；仓库建于 2026-06-02，最后推送 2026-07-22）",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "github_issue_reproduction_blocked",
+        "tier": "pain",
+        "channel": "github",
         "url": "https://github.com/yyyoungs/S2C-3D/issues/2",
-        "observed": "closed issue #2 请求评估数据集与量化协议；问的是官方评估，不是本拆解或零依赖复现",
+        "observed": "Wusheep 2026-11-24 请求复现 Table 1：缺评估场景/输入-测试划分、位姿对齐协议、S2C-Scene 数据集；5 条评论后作者 2026-12-01 补齐并关闭。真实复现障碍，不等于购买本拆解。",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "github_issue_license_blocked",
+        "tier": "pain",
+        "channel": "github",
+        "url": "https://github.com/yyyoungs/S2C-3D/issues/1",
+        "observed": "ghost 2026-07-20：'before trying to get your code running I noticed that you don't have a license'；作者随后补 MIT。第二位独立用户在跑代码前被许可问题卡住。",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "institution_news",
+        "tier": "attention",
+        "channel": "media",
+        "url": "http://www.cad.zju.edu.cn/?p=8673",
+        "observed": "浙江大学 CAD&CG 全国重点实验室官网发布 S2C-3D 研究成果介绍（SIGGRAPH 2026），机构级公开传播。",
         "observed_at": "2026-12-08"
       }
     ],
     "buyers_confirmed": 0,
-    "note": "有关注信号，无痛点/购买信号。不把 star 或评估协议请求冒充为购买意愿。"
+    "note": "深挖后升级：两条独立 pain 来自官方仓库真实用户（复现 Table 1 缺数据、跑代码前缺许可证），按规则 VERIFIED；但都是主题级复现障碍，不是本商品购买意愿，buyers_confirmed 仍为 0。"
   }
 }

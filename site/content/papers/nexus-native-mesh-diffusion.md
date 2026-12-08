@@ -16,6 +16,10 @@ source_stage: "proceedings"
 discipline: "generative-reconstruction"
 tags: ["SIGGRAPH 2026", "网格生成", "扩散模型", "公式推导", "附零依赖复现"]
 description: "把网格生成从排队报数改成同时填空：Nexus 用两个扩散模型直接吐出完整三角网格"
+cta_url: "https://nobodylabs.gumroad.com/l/siggraph-repro-kit"
+cta_title: "SIGGRAPH 2026 复现工具包 · 第 1 辑"
+cta_copy: "两篇论文的深度拆解、零依赖复现代码，以及正文里每一个数字的出处。"
+cta_label: "看看商品页 →"
 source_repo: "examples/nexus-mesh-diffusion"
 ---
 

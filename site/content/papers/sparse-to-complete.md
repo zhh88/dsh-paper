@@ -20,6 +20,10 @@ slug: "sparse-to-complete"
 source_stage: "proceedings"
 tags: ["图形学与物理引擎", "三维重建", "扩散模型", "稀疏视角", "复现"]
 description: "4 到 8 张无位姿照片，怎么补全整个房间：场景专用扩散 + 信息增益轨迹规划 + 免训练一致性引导"
+cta_url: "https://nobodylabs.gumroad.com/l/siggraph-repro-kit"
+cta_title: "SIGGRAPH 2026 复现工具包 · 第 1 辑"
+cta_copy: "两篇论文的深度拆解、零依赖复现代码，以及正文里每一个数字的出处。"
+cta_label: "看看商品页 →"
 source_repo: "examples/sparse-to-complete"
 ---
 

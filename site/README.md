@@ -79,6 +79,22 @@ dshpaper site build --site-root site
 dshpaper site verify --site-root site
 ```
 
+### 让文章可转化（可选）
+
+paper 页支持四个 frontmatter 字段，只在 `cta_url` 是绝对 http(s) 链接时渲染商品卡片：
+
+```yaml
+cta_url: "https://nobodylabs.gumroad.com/l/siggraph-repro-kit"
+cta_title: "SIGGRAPH 2026 复现工具包 · 第 1 辑"
+cta_copy: "深度拆解、零依赖复现代码，以及正文里每个数字的出处。"
+cta_label: "看看商品页 →"
+```
+
+卡片固定带一行免责说明："先用免费正文判断有没有用，付费买的是整理、复现与证据链，不是论文本身"。
+**免费/未验证的论文不要填 `cta_url`**——TSDF 页就是这么保持无购买入口的。
+每页还会输出 `canonical` + Open Graph + Twitter card，避免搜索把 `/` 和 `/index.html`
+当成两篇；阅读统计未接之前，`demand --funnel` 的触达数字只能留空。
+
 ## 5. 发布
 
 `public/` 是纯静态目录，但它**不入库**（构建 1 秒内完成，没必要提交产物）。两条零成本路径：

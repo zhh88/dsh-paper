@@ -200,8 +200,41 @@
   "year": "2026",
   "demand": {
     "checked_at": "2026-12-08",
-    "signals": [],
+    "signals": [
+      {
+        "kind": "own_blog_article",
+        "tier": "attention",
+        "channel": "blog",
+        "url": "https://zhh88.github.io/dsh-paper/papers/nexus-native-mesh-diffusion/",
+        "observed": "本站免费深度拆解已发布（2026-12-05 首版；2026-12-08 增加 canonical/OG 与商品入口）。未接阅读统计，reach 留空不臆测。",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "venue_acceptance",
+        "tier": "attention",
+        "channel": "venue",
+        "url": "https://arxiv.org/abs/2607.13563",
+        "observed": "论文《Nexus: Native Mesh Generation with Diffusion》入选 SIGGRAPH 2026 Technical Papers（arXiv:2607.13563）。",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "award_demo_and_productization",
+        "tier": "attention",
+        "channel": "media",
+        "url": "https://mp.weixin.qq.com/s?__biz=MzkxNzYxMzE3NQ==&mid=2247486680&idx=2&sn=77b1bb82c327aabcbeaae5fc1f112a5b",
+        "observed": "VAST SIGGRAPH 2026 Keynote 实录：基于 Nexus 的 P1.0 实时演示获 Real-Time Live! Best in Show；技术已进入 Tripo 产品与 API。",
+        "observed_at": "2026-12-08"
+      },
+      {
+        "kind": "third_party_literature_review",
+        "tier": "attention",
+        "channel": "media",
+        "url": "https://www.themoonlight.io/en/review/nexus-native-mesh-generation-with-diffusion",
+        "observed": "第三方 Moonlight 专门发布 Nexus 文献综述解读 spacetime interval 拓扑表征，说明存在对可理解拆解的内容需求。",
+        "observed_at": "2026-12-08"
+      }
+    ],
     "buyers_confirmed": 0,
-    "note": "无官方代码仓库；截至核对日未检索到公开复现提问或具名买家。商品上架属于先供给、后验证。"
+    "note": "主题关注强（SIGGRAPH 收录 + Best in Show + 第三方综述 + 多家中文媒体），但没有官方代码仓库、没有具名复现提问、没有买家。关注不等于愿付钱。"
   }
 }

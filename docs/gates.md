@@ -26,6 +26,18 @@
 `status` 由 `demand.evaluate()` 从信号算出，**不读 manifest 里的 `status` 字段**——手写
 `status: verified` 无法绕过。缺 URL、tier 拼写错误、缺观测日期的信号一律不计入。
 
+信号还可以带两个**不参与判定**的字段：
+
+| 字段 | 作用 | 规则 |
+|---|---|---|
+| `channel` | `github` / `media` / `venue` / `blog` / `forum` / `direct` / `other` | 只有 `blog` 算"我们自己发布的文章"；非法值记问题并降级为 `other` |
+| `reach` | 可量化触达（star、阅读数） | 非负整数可累加；留空或写错都只记问题，**绝不提升信号档位** |
+
+`dshpaper demand --all --funnel` 把同一批证据展开成"内容 → 触达 → 痛点 → 成交"。
+这是给个人博客/SEO 路线用的诚实视图：写了文章只是漏斗顶部，tier 仍是 `attention`，
+不会把 `UNVERIFIED` 变成 `VERIFIED`。没有阅读统计就不要填 `reach`，触达显示 0 比填假数字强。
+靠痛点升到 `VERIFIED` 时报告会额外打印一行警告——主题有人卡住，不等于有人肯为我们的整理付钱。
+
 `dshpaper package` 在打包付费合集时调用同一套判定：未验证的论文直接 `REFUSED`。
 已经上架的商品可以在 bundle 里列 `allow_unverified_papers`，这属于显式的风险接受，
 不是后门——打包结果会打印警告，包内 `README.md` 与 `listing.md` 也会写明哪些文章

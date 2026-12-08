@@ -7,6 +7,21 @@
 
 ### Added
 
+- **需求深挖（2026-12-08）**：把"有需求"从直觉改成可核对证据。S2C-3D 官方仓库 issue #2
+  （Wusheep 请求复现 Table 1 的场景划分/位姿对齐/数据集，作者 12-01 补齐后关闭）与
+  issue #1（ghost 在跑代码前发现缺许可证）是两条**独立真实痛点**，按既有规则把
+  `sparse-to-complete` 从 UNVERIFIED 升为 VERIFIED；`buyers_confirmed` 仍为 0，
+  报告额外警告"痛点验证≠定价验证"。Nexus 记录 SIGGRAPH 收录、Best in Show、
+  第三方综述与本站文章，均为 `attention`；TSDF 二次检索仍为零。
+- **`dshpaper demand --funnel`**：新增 `channel` / `reach` 字段与漏斗视图，输出
+  "已发布内容 / 可量化触达 / 痛点 / 购买 / 下一步"。博客文章只算漏斗顶部，
+  不参与 VERIFIED 判定；没有阅读统计就留空，不臆测。单测 107 → 111。
+- **站点精致化与转化**：静态站加入 canonical、Open Graph、Twitter card 元信息；
+  paper 页可按 frontmatter `cta_url/cta_title/cta_copy/cta_label` 显示商品入口，
+  并附 `paper_uid` 证据链说明。免费/未验证的 TSDF 页**没有**购买按钮。
+  站点验收 47/47，线上 `https://zhh88.github.io/dsh-paper/` 已发布。
+- 合集豁免收敛：`allow_unverified_papers` 只保留仍无信号的 `nexus-mesh-diffusion`；
+  `sparse-to-complete` 已按规则验证，不再靠豁免进入付费包。
 - **gate 0：需求证据门禁**。`dshpaper demand --all [--topic DIR]` 只读出报告，
   manifest 新增 `demand.signals`（`kind/tier/url/observed/observed_at`）。三档信号：
   `purchase`（愿付/已付）、`pain`（卡在复现）、`attention`（star/浏览）。**1 条购买
@@ -15,7 +30,7 @@
   `allow_unverified_papers` 显式豁免，包内 README 与 listing 均打印警告。
   刻意不塞进 `check`/`verify`——需求为零是事实，不是结构错误，做成永远红的门禁
   等于重犯 gaussian-splatting 的错。
-- 真实查证后的结论：**4 篇样例 0 篇 VERIFIED**。两篇已上架商品属于先供给后验证；
+- 首轮查证结论：**4 篇样例 0 篇 VERIFIED**（已被上面的 2026-12-08 深挖更新，此条保留为过程记录）。两篇已上架商品属于先供给后验证；
   S2C-3D 的 31 star / 3 fork / 2 closed issue（其中一条问的是官方评估协议）
   只算 `attention`，不冒充需求；第 4 篇预印本零信号，仅作免费科普。
 - 单测 **93 → 107**：新增「手填 status 不能绕过」「star 不算痛点」「信号缺 URL 不计入」
