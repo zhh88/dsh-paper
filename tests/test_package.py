@@ -52,6 +52,17 @@ GOOD_MANIFEST = {
             "price_out_per_mtok": 2.0,
         },
     },
+    "demand": {
+        "checked_at": "2026-12-08",
+        "signals": [{
+            "kind": "named_buyer",
+            "tier": "purchase",
+            "url": "mailto:buyer@example.test",
+            "observed": "夹具：具名买家明确表示愿付 $29",
+            "observed_at": "2026-12-08",
+        }],
+        "buyers_confirmed": 1,
+    },
 }
 
 
@@ -102,6 +113,74 @@ class TestRefusals(unittest.TestCase):
             second = package.build(bundle, root / "dist", examples=root / "examples")
             self.assertEqual(second["status"], "REFUSED")
             self.assertEqual(second["reason"], "OUTPUT_EXISTS")
+
+
+class TestDemandGate(unittest.TestCase):
+    """Provenance says whether it's true; gate 0 says whether to sell it."""
+
+    def _build(self, root: Path, manifest: dict, *, allow: tuple[str, ...] = ()) -> dict:
+        make_topic(root / "examples", "a", manifest=manifest)
+        data = {"slug": "kit", "title": "Kit", "papers": ["a"], "price_usd": 29}
+        if allow:
+            data["allow_unverified_papers"] = list(allow)
+        bundle = root / "bundle.json"
+        bundle.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return package.build(bundle, root / "dist", examples=root / "examples")
+
+    def test_no_demand_signal_refuses_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = dict(GOOD_MANIFEST)
+            manifest.pop("demand")
+            result = self._build(root, manifest)
+            self.assertEqual(result["status"], "REFUSED")
+            self.assertTrue(any("需求未验证" in p for p in result["problems"]))
+
+    def test_hand_written_status_cannot_bypass_the_gate(self):
+        """`status` is computed from signals, never trusted from the manifest."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = dict(GOOD_MANIFEST)
+            manifest["demand"] = {"status": "verified", "signals": [], "buyers_confirmed": 0}
+            result = self._build(root, manifest)
+            self.assertEqual(result["status"], "REFUSED")
+
+    def test_two_pain_signals_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = dict(GOOD_MANIFEST)
+            manifest["demand"] = {"signals": [
+                {"kind": "issue", "tier": "pain", "url": f"https://example.test/i/{i}",
+                 "observed": "买家问如何复现", "observed_at": "2026-12-08"}
+                for i in (1, 2)
+            ]}
+            self.assertEqual(self._build(root, manifest)["status"], "OK")
+
+    def test_attention_is_not_pain(self):
+        """Stars are not demand; counting them as pain would defeat the gate."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = dict(GOOD_MANIFEST)
+            manifest["demand"] = {"signals": [
+                {"kind": "star", "tier": "attention", "url": f"https://example.test/s/{i}",
+                 "observed": "有人点星", "observed_at": "2026-12-08"}
+                for i in (1, 2)
+            ]}
+            result = self._build(root, manifest)
+            self.assertEqual(result["status"], "REFUSED")
+
+    def test_explicit_allow_warns_in_artifacts(self):
+        """Maintaining an old listing is allowed, but never silently."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = dict(GOOD_MANIFEST)
+            manifest.pop("demand")
+            result = self._build(root, manifest, allow=("a",))
+            self.assertEqual(result["status"], "OK")
+            self.assertTrue(result["warnings"])
+            out = root / "dist" / "kit"
+            self.assertIn("需求验证状态：未通过", (out / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("需求验证状态：未通过", (out / "listing.md").read_text(encoding="utf-8"))
 
 
 class TestBuild(unittest.TestCase):

@@ -145,5 +145,11 @@
     "self_drawn_diagrams": 2,
     "commercial_bundle": -2
   },
-  "pricing_note": "预印本且有官方代码，仅作免费科普；不进商业合集。$19 为假设性定价，未经成交验证"
+  "pricing_note": "预印本且有官方代码，仅作免费科普；不进商业合集。$19 为假设性定价，未经成交验证",
+  "demand": {
+    "checked_at": "2026-12-08",
+    "signals": [],
+    "buyers_confirmed": 0,
+    "note": "官方代码是 arXiv ancillary zip、无公开仓库；未检索到复现提问或具名买家。预印本，仅作免费科普。"
+  }
 }

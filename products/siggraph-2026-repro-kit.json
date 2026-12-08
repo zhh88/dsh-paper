@@ -12,5 +12,10 @@
     "grant": "personal-research",
     "text": "个人研究与学习使用；可引用结论并注明来源；不得转售、不得公开再分发源文件。"
   },
-  "notes": "合集存在的理由不是内容变便宜，是获客只付一次。两篇单买 $38，本包 $29。"
+  "notes": "合集存在的理由不是内容变便宜，是获客只付一次。两篇单买 $38，本包 $29。",
+  "allow_unverified_papers": [
+    "nexus-mesh-diffusion",
+    "sparse-to-complete"
+  ],
+  "allow_note": "这两篇已于 2026-12-06 在 Gumroad 上架。此开关只允许维护既有交付，不代表新商品可跳过 demand；打包结果会打印警告并写入包内 README。"
 }

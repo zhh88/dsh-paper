@@ -6,6 +6,31 @@
 实现：`dshpaper/gates.py`（521 行，纯标准库）。
 执行入口：`dshpaper verify`（`dshpaper/verify.py`）。
 
+## 前置：gate 0 — 有没有人要
+
+下面四道门禁回答「做得对不对」。gate 0 回答「有没有人要」，因此**刻意不进 `verify`，也不进 `check`**：
+把需求没验证做成结构验收失败，会得到一条永远红的门禁——那正是删掉 gaussian-splatting 样例的原因。
+无需求的文章是完全合格的免费内容，只是不能进付费包。
+
+执行入口：`dshpaper demand --all [--topic DIR]`（只读，退出码恒为 0；报告不是 pass/fail）。
+
+证据写在 manifest 的 `demand.signals`，每条必须有 `kind / tier / url / observed / observed_at`：
+
+| tier | 含义 | 例子 |
+|---|---|---|
+| `attention` | 有人注意到 | GitHub star、浏览量 |
+| `pain` | 有人被卡住 | issue 问怎么复现、论坛求助 |
+| `purchase` | 有人愿意掏钱 | 具名买家报价、真实成交 |
+
+判定：**1 条 `purchase`，或 2 条相互独立的 `pain`** → `VERIFIED`；否则 `UNVERIFIED`。
+`status` 由 `demand.evaluate()` 从信号算出，**不读 manifest 里的 `status` 字段**——手写
+`status: verified` 无法绕过。缺 URL、tier 拼写错误、缺观测日期的信号一律不计入。
+
+`dshpaper package` 在打包付费合集时调用同一套判定：未验证的论文直接 `REFUSED`。
+已经上架的商品可以在 bundle 里列 `allow_unverified_papers`，这属于显式的风险接受，
+不是后门——打包结果会打印警告，包内 `README.md` 与 `listing.md` 也会写明哪些文章
+「通过的是质量门禁，不是有人愿意付钱的证据」。
+
 ## 0. 总览
 
 | # | 门禁 | 规则 ID | 输入 | 阻断条件 |

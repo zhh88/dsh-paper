@@ -32,6 +32,9 @@ RATE ?= 0
 money:  ## cost per article and units to break even at $9/$19/$49
 	$(PY) -m dshpaper audit --all --hourly-rate $(RATE)
 
+demand:  ## gate 0: demand evidence — unverified topics cannot be sold
+	$(PY) -m dshpaper demand --all
+
 BUILD ?= products/siggraph-2026-repro-kit.json
 PLATFORM ?= gumroad
 package:  ## build the sellable bundle: articles + repro + evidence receipts
@@ -56,7 +59,7 @@ site:  ## build and verify site/public
 	$(PY) -m dshpaper site build --site-root site --base-url "https://zhh88.github.io/dsh-paper"
 	$(PY) -m dshpaper site verify --site-root site
 
-all: test demo audit verify report site
+all: test demand demo audit verify report site
 
 clean:  ## remove build output and caches (keeps data/flywheel.db)
 	rm -rf site/public

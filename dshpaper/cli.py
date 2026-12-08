@@ -26,7 +26,7 @@ import argparse
 import json
 import sys
 
-from . import __version__, agent, audit, check, distribute, flywheel, package, radar, rubric, scaffold, schema, verify, watch
+from . import __version__, agent, audit, check, demand, distribute, flywheel, package, radar, rubric, scaffold, schema, verify, watch
 from .site import build as site_build
 from .site import import_paper, make_dark_svg, verify_site
 
@@ -44,6 +44,7 @@ DELEGATED = {
     "distribute": distribute.main,
     "audit": audit.main,
     "package": package.main,
+    "demand": demand.main,
 }
 
 #: ``dshpaper site <action>`` -> module entry point
@@ -105,6 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
     _stub(sub, "distribute", "generate Creem / Gumroad listing material")
     _stub(sub, "audit", "numeric provenance audit: are the numbers actually in the source?")
     _stub(sub, "package", "build a sellable bundle: articles + repro + evidence receipts")
+    _stub(sub, "demand", "gate 0: is there evidence anyone wants this write-up?")
     _stub(sub, "radar", "arXiv / HF paper radar into inbox/")
     _stub(sub, "watch", "diff first-hand pages that have no RSS")
 

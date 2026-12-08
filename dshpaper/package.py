@@ -20,7 +20,11 @@ line (the source license governs the source, not our commentary) and the honest
 one: a bundle that ships the PDF is a bundle that ships someone else's work.
 
 The gate here is real: a bundle whose articles fail the provenance audit is
-refused, not packaged with a warning.
+refused, not packaged with a warning. Gate 0 (demand) refuses too — an article
+nobody asked for is not a product, however clean its provenance is. A bundle can
+name `allow_unverified_papers` to keep maintaining an already-listed product;
+those names are printed as warnings in the bundle README and the listing, so
+accepting that risk is a visible decision and not a silent bypass.
 """
 from __future__ import annotations
 
@@ -32,6 +36,7 @@ import zipfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from . import demand as demand_gate
 from .audit import audit, economics, read_frontmatter
 from .contract import write_text_lf
 from .distribute import PLATFORMS, take_home
@@ -56,7 +61,7 @@ def load_bundle(path: Path) -> dict:
     return data
 
 
-def check_sellable(topic: Path) -> list[str]:
+def check_sellable(topic: Path, *, check_demand: bool = True) -> list[str]:
     """Reasons this article cannot be sold. Empty list means it can."""
     problems: list[str] = []
     manifest_path = topic / "paper-manifest.json"
@@ -76,6 +81,8 @@ def check_sellable(topic: Path) -> list[str]:
         problems.append(f"{topic.name}: 缺 repro_minimal.py，买家拿不到可跑的东西")
     if not manifest.get("pricing", {}).get("creem") and not manifest.get("pricing"):
         problems.append(f"{topic.name}: manifest 没有定价，无法计算合集的折扣依据")
+    if check_demand:
+        problems.extend(demand_gate.gate_reasons(demand_gate.evaluate(topic)))
     return problems
 
 
@@ -197,6 +204,22 @@ def _venue(manifest: dict) -> str:
     return f"{v.upper() if v else '—'} {y}".strip()
 
 
+def _demand_warning(papers: list[dict]) -> str:
+    """Visible record of the risk accepted by `allow_unverified_papers`."""
+    weak = [p for p in papers if p.get("demand", {}).get("status") != "VERIFIED"]
+    if not weak:
+        return ""
+    names = "、".join(p["slug"] for p in weak)
+    return (
+        "> **需求验证状态：未通过**\n>\n"
+        f"> 以下文章进入付费包时没有需求证据：{names}。它们通过的是质量门禁"
+        "（证据溯源、零依赖复现、四道门禁），不是「有人愿意付钱」的证据。\n>\n"
+        "> 本包保留它们，是因为该商品已经上架、属于既有交付；新建商品必须在"
+        " `paper-manifest.json` 的 `demand.signals` 里给出 1 条购买信号或 2 条独立"
+        "痛点信号。`dshpaper demand --all` 可随时核对。\n\n"
+    )
+
+
 def render_readme(bundle: dict, papers: list[dict], econ: dict) -> str:
     n = len(papers)
     total_lines = sum(p["audit"]["repro"]["lines"] for p in papers)
@@ -209,6 +232,7 @@ def render_readme(bundle: dict, papers: list[dict], econ: dict) -> str:
         "",
         bundle.get("subtitle") or "从论文到可跑的复现代码：分析、代码、以及每个数字的出处。",
         "",
+        _demand_warning(papers),
         f"本包含 **{n} 篇**深度拆解。每一篇都满足同一个标准：正文里的每个实测数字，"
         f"都能在随包给出的证据哈希上核对到。全部 **{total_numbers}** 个指标数字中，"
         f"**{traceable}** 个可追溯（{traceable / total_numbers:.0%}）。" if total_numbers else
@@ -324,13 +348,23 @@ def build(
     bundle = load_bundle(bundle_path)
     papers: list[dict] = []
     problems: list[str] = []
+    warnings: list[str] = []
+    allowed_unverified = set(bundle.get("allow_unverified_papers") or [])
 
     for slug in bundle["papers"]:
         topic = examples / slug
         if not topic.is_dir():
             problems.append(f"{slug}: 目录不存在")
             continue
-        problems.extend(check_sellable(topic))
+        demand_report = demand_gate.evaluate(topic)
+        demand_problems = demand_gate.gate_reasons(demand_report)
+        problems.extend(check_sellable(topic, check_demand=False))
+        if demand_problems and slug in allowed_unverified:
+            warnings.append(
+                f"{slug}: 需求未验证，但已列为已上架商品——继续维护，不视为新上架"
+            )
+        else:
+            problems.extend(demand_problems)
         mf = topic / "paper-manifest.json"
         manifest = json.loads(mf.read_text(encoding="utf-8")) if mf.is_file() else {}
         forbidden = find_forbidden(topic)
@@ -347,6 +381,7 @@ def build(
                 "manifest": manifest,
                 "meta": read_frontmatter(topic / "paper.md"),
                 "audit": audit(topic),
+                "demand": demand_report,
             }
         )
 
@@ -355,6 +390,7 @@ def build(
             "status": "REFUSED",
             "reason": "NOT_SELLABLE",
             "problems": problems,
+            "warnings": warnings,
             "bundle": bundle["slug"],
         }
 
@@ -405,6 +441,7 @@ def build(
             "reason": "OUTPUT_EXISTS",
             "path": root.as_posix(),
             "hint": "该目录已有内容。删掉它，或用 --out 指向别处——打包工具不替你删文件。",
+            "warnings": warnings,
         }
     root.mkdir(parents=True, exist_ok=True)
 
@@ -490,6 +527,7 @@ def build(
         "papers": [p["slug"] for p in papers],
         "economics": econ,
         "problems": problems,
+        "warnings": warnings,
     }
 
 
@@ -640,7 +678,7 @@ def render_listing(bundle: dict, papers: list[dict], econ: dict) -> str:
 - [ ] `CHECKSUMS.txt` 与 zip 内容一致
 - [ ] 已确认包内无论文原件（`dshpaper package` 会拒绝打包这类文件）
 """
-    return head + mid + tail
+    return _demand_warning(papers) + head + mid + tail
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -662,7 +700,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"拒绝打包：{result['reason']}")
         for p in result["problems"]:
             print(f"  - {p}")
+        for w in result.get("warnings", []):
+            print(f"  ! {w}")
     else:
+        for w in result.get("warnings", []):
+            print(f"警告：{w}")
         e = result["economics"]
         print(f"打包完成：{result['path']}")
         print(f"  zip       {result['zip']}（{result['zip_bytes'] / 1024:.0f} KB，{result['files']} 个文件）")

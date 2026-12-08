@@ -7,6 +7,20 @@
 
 ### Added
 
+- **gate 0：需求证据门禁**。`dshpaper demand --all [--topic DIR]` 只读出报告，
+  manifest 新增 `demand.signals`（`kind/tier/url/observed/observed_at`）。三档信号：
+  `purchase`（愿付/已付）、`pain`（卡在复现）、`attention`（star/浏览）。**1 条购买
+  或 2 条独立痛点**才算 `VERIFIED`；`status` 由代码从信号计算，manifest 手写无效。
+  `dshpaper package` 拒绝未验证论文进入付费包；已上架商品可在 bundle 里列
+  `allow_unverified_papers` 显式豁免，包内 README 与 listing 均打印警告。
+  刻意不塞进 `check`/`verify`——需求为零是事实，不是结构错误，做成永远红的门禁
+  等于重犯 gaussian-splatting 的错。
+- 真实查证后的结论：**4 篇样例 0 篇 VERIFIED**。两篇已上架商品属于先供给后验证；
+  S2C-3D 的 31 star / 3 fork / 2 closed issue（其中一条问的是官方评估协议）
+  只算 `attention`，不冒充需求；第 4 篇预印本零信号，仅作免费科普。
+- 单测 **93 → 107**：新增「手填 status 不能绕过」「star 不算痛点」「信号缺 URL 不计入」
+  「显式豁免必须在产物留痕」等 14 项。
+
 - **第 4 篇拆解：TSDF Surface Verification in Stereo SLAM**（arXiv:2612.11133，2026-12-07 预印本，
   机器人 SLAM 方向）。`examples/tsdf-surface-verification/` 全链路跑通：check 23/23、
   audit 34/34 数字 100% 可溯源、四门禁全绿、17 项单测、站点 47/47。

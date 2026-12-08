@@ -90,6 +90,7 @@ python -m unittest discover -s tests -v            # 38 项
 | `dshpaper distribute --manifest M` | 生成 Creem / Gumroad 上架物料与到手金额 | 否 |
 | `dshpaper verify --manifest M [--target free\|commercial]` | 四道门禁 + 回写 manifest + 可选写库 | 否 |
 | `dshpaper audit --topic DIR \| --all` | 数字溯源审计：正文里的指标数字是否真在论文原文里 | 否 |
+| `dshpaper demand --all [--topic DIR]` | gate 0 需求证据报告：无信号 → 不得进付费包 | 否 |
 | `dshpaper package --bundle products/X.json` | 打包成可售合集（含可售性拒绝检查） | 否 |
 | `dshpaper flywheel uid/capture/append/register/report` | 主键、证据快照、追加全文证据、写库、链路查询 | `capture` / `append` 需联网 |
 | `dshpaper site build/verify/import/dark-svg` | 静态站点生成与验收 | 否 |
@@ -150,6 +151,13 @@ dshpaper agent run --topic examples/nerf-slam --model qwen3:14b
 判据只约束**结构**（你必须声明并复述），事实仍归论文。
 
 ## 5. 四道门禁
+
+**先说 gate 0：需求门禁。** `dshpaper demand --all` 独立于下面四道门禁——那四道问「做得对不对」，
+gate 0 问「有没有人要」。信号分三档：`purchase`（有人明确愿付/已付）、`pain`（有人卡在复现上）、
+`attention`（star、浏览）。**1 条购买信号或 2 条独立痛点信号**才算 `VERIFIED`；关注信号不算需求。
+`status` 由信号算出，manifest 里手写 `status: verified` 无效。无信号的文章可以做免费科普，
+但 `dshpaper package` 会拒绝把它放进付费包；已上架商品可在 bundle 里显式列
+`allow_unverified_papers` 继续维护，代价是包内 README 与 listing 都打印警告。
 
 `dshpaper verify` 依次判定，任何一道不过即 `status=blocked`、退出码 4：
 

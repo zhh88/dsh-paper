@@ -197,5 +197,11 @@
   "source_stage": "proceedings",
   "title": "Nexus: Native Mesh Generation with Diffusion",
   "venue": "siggraph",
-  "year": "2026"
+  "year": "2026",
+  "demand": {
+    "checked_at": "2026-12-08",
+    "signals": [],
+    "buyers_confirmed": 0,
+    "note": "无官方代码仓库；截至核对日未检索到公开复现提问或具名买家。商品上架属于先供给、后验证。"
+  }
 }
